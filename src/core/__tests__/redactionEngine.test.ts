@@ -16,12 +16,14 @@ import { isExifFree } from '../jpegMetadata';
 import {
   RedactionError,
   decodeImage,
+  downscaleForPreview,
   encodeJpeg,
   exportRedactedDocument,
   redactToJpeg,
   renderRedacted,
 } from '../redactionEngine';
 import { WORK_DIR_NAME } from '../cacheManager';
+import { scaleBoxToPreview } from '../previewScale';
 
 const CACHE = '/data/user/0/com.belgetemizleyici.app/cache';
 
@@ -346,5 +348,37 @@ describe('exportRedactedDocument', () => {
     wrongSize.source.size = { width: WIDTH * 2, height: HEIGHT * 2 };
     await expect(exportRedactedDocument(wrongSize, testFont(), NOW)).rejects.toThrow(RedactionError);
     expect([...mockFs.__files.keys()]).toEqual([SOURCE_PATH]);
+  });
+});
+
+describe('önizleme küçültme', () => {
+  it('kaynak sınırdan küçük/eşitse kaynağın kendisini döndürür', () => {
+    const source = makePatternImage();
+    expect(downscaleForPreview(source, 64)).toBe(source);
+    expect(downscaleForPreview(source, 4096)).toBe(source);
+  });
+
+  it('küçültür ve ölçeklenmiş kutu önizlemede gizli bölgeyi tamamen ezer', () => {
+    const secret = { rect: BOX, color: 0xffff0000 };
+    const source = makePatternImage(secret);
+    const small = downscaleForPreview(source, 32);
+    expect([small.width(), small.height()]).toEqual([32, 24]);
+
+    const previewBox = scaleBoxToPreview(BOX, { width: WIDTH, height: HEIGHT }, {
+      width: small.width(),
+      height: small.height(),
+    });
+    const out = renderRedacted(small, [previewBox]);
+    const data = pixels(out);
+    for (let y = 0; y < small.height(); y += 1) {
+      for (let x = 0; x < small.width(); x += 1) {
+        if (inside(previewBox, x, y)) expect(pixelAt(data, small.width(), x, y)).toEqual(BLACK);
+      }
+    }
+    // Önizlemede siyah görünen alan gerçek kutunun içinde kalır (çıktı en az bunu karartır).
+    expect(previewBox.x * 2).toBeGreaterThanOrEqual(BOX.x);
+    expect((previewBox.x + previewBox.width) * 2).toBeLessThanOrEqual(BOX.x + BOX.width);
+    // Kutu dışında siyah olmayan piksel var (her şey karartılmadı).
+    expect(pixelAt(data, small.width(), 31, 23)).not.toEqual(BLACK);
   });
 });

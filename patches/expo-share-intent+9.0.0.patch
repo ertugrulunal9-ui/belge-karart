@@ -1,8 +1,34 @@
 diff --git a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
-index ff5b100..769434a 100644
+index ff5b100..802dd5d 100644
 --- a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
 +++ b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
-@@ -111,6 +111,26 @@ class ExpoShareIntentModule : Module() {
+@@ -19,6 +19,7 @@ import android.media.MediaMetadataRetriever;
+ import android.net.Uri
+ import android.os.Build
+ import android.os.Environment
++import android.os.Looper
+ import android.os.Parcelable
+ import android.os.Bundle
+ import android.provider.DocumentsContract
+@@ -32,6 +33,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
+ import java.io.File
+ import java.io.FileOutputStream
+ import java.util.Date
++import java.util.concurrent.Executors
+ 
+ 
+ class ExpoShareIntentModule : Module() {
+@@ -81,7 +83,8 @@ class ExpoShareIntentModule : Module() {
+                 val options = BitmapFactory.Options().apply {
+                     inJustDecodeBounds = true
+                 }
+-                BitmapFactory.decodeStream(resolver.openInputStream(uri), null, options)
++                // Patched (belge-temizleyici): close the stream (it was leaked).
++                resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+                 mediaHeight = options.outHeight.toString()
+                 mediaWidth = options.outWidth.toString()
+             }
+@@ -111,6 +114,32 @@ class ExpoShareIntentModule : Module() {
              )
          }
  
@@ -20,16 +46,42 @@ index ff5b100..769434a 100644
 +                // IllegalStateException, UnsupportedOperationException and SQLiteException rethrown
 +                // by the provider across Binder, NullPointerException from the `!!` on query()/getType(),
 +                // CursorIndexOutOfBoundsException on an empty cursor. Errors (e.g. OOM) are not caught.
-+                Log.w("ExpoShareIntent", "Cannot read shared file", e)
++                // Only the class name is logged: the exception message may contain the URI or path.
++                Log.w("ExpoShareIntent", "Cannot read shared file (${e.javaClass.simpleName})")
 +                notifyError("Cannot read shared file (${e.javaClass.simpleName})")
 +                null
 +            }
 +        }
 +
++        // Patched (belge-temizleyici): reading a shared file (query, image bounds, copy into the cache)
++        // can take seconds for a large file, and OnNewIntent runs on the main thread (ANR risk). That
++        // work runs here instead. One thread: shares are handled, and their events sent, in arrival order.
++        private val shareIntentExecutor = Executors.newSingleThreadExecutor()
++
          fun handleShareIntent(intent: Intent) {
              val activity = instance?.currentActivity
              if (activity != null && !activity.isTaskRoot) {
-@@ -142,14 +162,16 @@ class ExpoShareIntentModule : Module() {
+@@ -121,6 +150,19 @@ class ExpoShareIntentModule : Module() {
+                 activity.finish()
+                 return
+             }
++            // Patched (belge-temizleyici): the Activity check above stays on the caller's thread.
++            if (Looper.myLooper() == Looper.getMainLooper()) {
++                // OnNewIntent (app already running): do not block the main thread.
++                shareIntentExecutor.execute { processShareIntent(intent) }
++            } else {
++                // getShareIntent (cold start) already runs on expo's AsyncFunction queue, a background
++                // thread: wait as before, so the events still come before its promise and its
++                // `ExpoShareIntentSingleton.intent = null` cleanup, and after any earlier share.
++                shareIntentExecutor.submit(Runnable { processShareIntent(intent) }).get()
++            }
++        }
++
++        private fun processShareIntent(intent: Intent) {
+             if (intent.type == null) return
+             if (intent.type!!.startsWith("text/plain")) {
+                 // text / urls
+@@ -142,14 +184,16 @@ class ExpoShareIntentModule : Module() {
                  if (intent.action == Intent.ACTION_SEND) {
                      val uri = intent.parcelable<Uri>(Intent.EXTRA_STREAM);
                      if (uri != null) {
@@ -48,3 +100,22 @@ index ff5b100..769434a 100644
                      } else {
                          notifyError("empty uris array for file sharing: " + intent.action)
                      }
+@@ -267,7 +311,8 @@ class ExpoShareIntentModule : Module() {
+ 
+             return uri.path
+         } catch (e: Exception) {
+-            e.printStackTrace()
++            // Patched (belge-temizleyici): was e.printStackTrace(); its message may contain the URI/path.
++            Log.w("ExpoShareIntent", "Cannot resolve shared file path (${e.javaClass.simpleName})")
+             notifyError("cannot retreive absoluteFilePath for $uri: ${e.message}")
+             return null
+         }
+@@ -300,7 +345,7 @@ class ExpoShareIntentModule : Module() {
+                 if (cursor != null && cursor.moveToFirst()) {
+                     val columnIndex = cursor.getColumnIndexOrThrow(column)
+                     val fileName = cursor.getString(columnIndex)
+-                    Log.i("FileDirectory", "File name: $fileName")
++                    // Patched (belge-temizleyici): removed Log.i("FileDirectory", "File name: $fileName").
+                     val safeName = fileName?.let { File(it).name }.orEmpty()
+                     if (safeName.isNotEmpty()) {
+                         val candidate = File(context.cacheDir, safeName)

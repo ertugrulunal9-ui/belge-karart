@@ -34,51 +34,53 @@ Kullanıcıların ehliyet, kredi kartı ve banka dekontu gibi hassas görsellerd
 - **Proje yeri:** `C:\Users\ertugrul\Desktop\Projeler\Belge temizleyici\belge-temizleyici` (eski uzun scratch yolundan taşındı; `.git` elle kopyalandı, `npm ci` yapıldı). Burada düz `npm test` çalışıyor.
 - **Faz kapsamı:** `PLAN.md` yok. Faz kapsamları kullanıcı onayıyla kurallardan çıkarılır; yeni faza başlamadan kapsam kullanıcıya sorulmalı (ya da PLAN.md istenmeli).
 - **Derleme (Windows uzun yol):** SDK'daki CMake 3.22.1'in Ninja 1.10.2'si Skia'nın uzun nesne yollarında `mkdir` hatası veriyor (LongPathsEnabled=1 olsa da). Çözüm: SDK'ya `cmake/3.31.6` kuruldu (Ninja 1.12.1, `sdkmanager "cmake/3.31.6"`, ~54 MB) ve `android/local.properties` içine `cmake.dir=C\:/Users/ertugrul/AppData/Local/Android/Sdk/cmake/3.31.6` yazıldı. **`expo prebuild` (--clean olmadan da) `android/`'i silip yeniden üretir ve `local.properties`'i siler; prebuild'den önce dosyayı yedekle, sonra geri koy.** `subst` ile kısa sürücü işe yaramadı (expo-modules-autolinking `realpath` ile gerçek yola döner). Geri alma: SDK Manager'dan CMake 3.31.6'yı kaldır, `cmake.dir` satırını sil.
-- **ReadOnly klasör tuzağı (2026-12-03):** `npm ci` / `expo prebuild` ile node'un açtığı klasörlerin çoğu Windows ReadOnly özniteliği taşıyor. Gradle bunları silemiyor ve derleme `Unable to delete directory … node_modules\…\build\…` hatasıyla düşüyor. Dosya kilidi sanılmasın. Çözüm: derlemeden önce yalnız klasörlerden özniteliği kaldır: `foreach ($s in 'node_modules','android') { Get-ChildItem $s -Directory -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReadOnly } | ForEach-Object { $_.Attributes = $_.Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } }`. Her `npm ci`/`npm install`/prebuild'den sonra yeniden gerekebilir.
-- **Release denetimi:** `./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64` (~5 dk, ~38 MB), sonra `aapt dump permissions app-release.apk` → sistem izni yalnız `android.permission.CAMERA` olmalı (ek olarak AndroidX'in uygulamaya özel `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`'ı var; kullanıcıya sorulmaz). INTERNET / ACCESS_NETWORK_STATE olmamalı. `aapt dump xmltree … AndroidManifest.xml` içinde `allowBackup=0x0`. Release şu an Expo şablonunun debug anahtarıyla imzalanıyor (yayın anahtarı yok). Release APK'da ML Kit sınıfı/varlığı ve `MlKitInitProvider` yok.
-- **MEmu notları:** adb `127.0.0.1:21503` (`adb connect`). Android 9, x86_64, yoğunluk 300 → 1 dp = 1,875 px (56 dp = 105 px). Gezinme çubuğu penceresi yok (alt pay 0). Emülatör saati gerçek saatin 5 saat ilerisinde (CST). `screencap` boş dönüyor; ekran `uiautomator dump` ile okunur (açılır pencereler için `dumpsys window | mCurrentFocus`). Git Bash'te adb yolları için `MSYS_NO_PATHCONV=1`. `am start` ile verilen SEND intent'inde EXTRA_STREAM okuma izni geçmez (`--grant-read-uri-permission` ile de geçmez: SecurityException); başarılı paylaşım testi gerçek Galeri "Paylaş"ıyla yapılmalı. Bu kısıt, okunamayan URI testi için işe yarar: `adb shell am start -n com.belgetemizleyici.app/.MainActivity -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM content://com.belgetemizleyici.app.SharingFileProvider/cached_expo_files/yok.jpg`. Galeri (`com.android.gallery3d`) fotoğrafta araç çubuğunu birkaç saniyede gizler ve yatay moda dönebilir; dokunuş koordinatını her seferinde `uiautomator dump`'tan oku. Release APK debuggable değil, `run-as` çalışmaz. Test görseli: `/sdcard/Pictures/test-kimlik-rot6.jpg` (media id 35).
+- **ReadOnly klasör tuzağı (2026-12-03):** `npm ci` / `expo prebuild` ile node'un açtığı klasörlerin çoğu Windows ReadOnly özniteliği taşıyor. Gradle bunları silemiyor ve derleme `Unable to delete directory … node_modules\…\build\…` hatasıyla düşüyor. Dosya kilidi sanılmasın. Çözüm: derlemeden önce yalnız klasörlerden özniteliği kaldır: `foreach ($s in 'node_modules','android') { Get-ChildItem $s -Directory -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReadOnly } | ForEach-Object { $_.Attributes = $_.Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } }`. Her `npm ci`/`npm install`/prebuild'den sonra yeniden gerekebilir. Kotlin daemon'ı derleme sırasında da ReadOnly klasör açabiliyor (Faz 7'de `node_modules\expo-share-intent\android\build\kotlin\…`): ilk derleme bu hatayla düşerse özniteliği yeniden kaldırıp tekrar derle (ikinci derleme geçti).
+- **Release denetimi:** `./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64` (~5 dk, ~38 MB), sonra `aapt dump permissions app-release.apk` → sistem izni yalnız `android.permission.CAMERA` olmalı (ek olarak AndroidX'in uygulamaya özel `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`'ı var; kullanıcıya sorulmaz). INTERNET / ACCESS_NETWORK_STATE olmamalı. `aapt dump xmltree … AndroidManifest.xml` içinde `allowBackup=0x0` ve uygulama etkinliğinde yalnız `SEND` + `image/*` (SEND_MULTIPLE yok). İmza `apksigner verify --print-certs` ile: yayın anahtarı tanımlı değilse `CN=Android Debug` olur ve derleme günlüğünde `UYARI: yayın anahtarı yok` satırı çıkar. Release APK'da ML Kit sınıfı/varlığı ve `MlKitInitProvider` yok.
+- **Yayın anahtarı (kullanıcı kendisi yapar, Claude parolayı görmez):** `plugins/withReleaseSigning.js`, release'i dört Gradle özelliğiyle imzalar: `BELGE_UPLOAD_STORE_FILE`, `BELGE_UPLOAD_STORE_PASSWORD`, `BELGE_UPLOAD_KEY_ALIAS`, `BELGE_UPLOAD_KEY_PASSWORD`. Biri eksikse debug imzası kullanılır ve uyarı basılır. Adımlar:
+  1. Anahtarı üret (parolayı keytool sorar): `New-Item -ItemType Directory -Force "$env:USERPROFILE\.android-keys"; & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -storetype PKCS12 -keystore "$env:USERPROFILE\.android-keys\belge-upload.jks" -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+  2. `%USERPROFILE%\.gradle\gradle.properties` dosyasına dört satırı yaz (yolda `/` kullan; PKCS12'de iki parola aynı): `BELGE_UPLOAD_STORE_FILE=C:/Users/<kullanıcı>/.android-keys/belge-upload.jks`, `BELGE_UPLOAD_STORE_PASSWORD=<parola>`, `BELGE_UPLOAD_KEY_ALIAS=upload`, `BELGE_UPLOAD_KEY_PASSWORD=<parola>`.
+  3. `android` içinde `./gradlew :app:bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`. Günlükte `UYARI` satırı çıkmamalı.
+  
+  Play App Signing ile bu anahtar yalnız "yükleme anahtarı"dır: kaybolursa Play'den sıfırlatılabilir. Yine de `.jks` dosyasını ve parolayı proje dışında yedekle. Repoya ve sohbete asla girmez. Paket adı kesinleşmeden Play'e yükleme yapılmaz.
+- **MEmu notları:** adb `127.0.0.1:21503` (`adb connect`). Android 9, x86_64, yoğunluk 300 → 1 dp = 1,875 px (56 dp = 105 px). Gezinme çubuğu penceresi yok (alt pay 0). Emülatör saati gerçek saatin 5 saat ilerisinde (CST). `screencap` boş dönüyor; ekran `uiautomator dump` ile okunur (açılır pencereler için `dumpsys window | mCurrentFocus`). Git Bash'te adb yolları için `MSYS_NO_PATHCONV=1`. `am start` ile verilen SEND intent'inde EXTRA_STREAM okuma izni geçmez (`--grant-read-uri-permission` ile de geçmez: SecurityException); başarılı paylaşım testi gerçek Galeri "Paylaş"ıyla yapılmalı. Bu kısıt, okunamayan URI testi için işe yarar: `adb shell am start -n com.belgetemizleyici.app/.MainActivity -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM content://com.belgetemizleyici.app.SharingFileProvider/cached_expo_files/yok.jpg`. Galeri (`com.android.gallery3d`) fotoğrafta araç çubuğunu birkaç saniyede gizler ve yatay moda dönebilir; dokunuş koordinatını her seferinde `uiautomator dump`'tan oku. İşe yarayan yol (2026-12-03): önce dikeye kilitle (`adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0`; iş bitince `accelerometer_rotation 1`), görseli `am start -a android.intent.action.VIEW -d content://media/external/images/media/<id> -t image/jpeg -p com.android.gallery3d` ile aç. Araç çubuğu gizliyken TEK dokunuş açar, ikincisi kapatır. Bir kez paylaşım yapıldıktan sonra araç çubuğunda doğrudan "Belge Temizleyici ile paylaş" düğmesi var (dikeyde ~[688,56][794,124]): `adb shell "input tap 450 800 ; sleep 1 ; input tap 741 90"`. Release APK debuggable değil, `run-as` çalışmaz. Test görselleri (`/sdcard/Pictures`): `test-kimlik-rot6.jpg` (id 35), `test-buyuk-4000x3000.jpg` (id 36), `test-iri-6000x4500.jpg` (id 37, 23 MB gürültülü).
 
 ## Güncel durum
 - **Tarih:** 2026-12-03
 - **Son yapılan:**
-  1. Faz 1–5 yerel commit edildi: `22ec416` (`faz-1-iskelet` dalı, push yok).
-  2. **Faz 6 (yayın öncesi sertleştirme)** kullanıcı onayıyla 4 iş, orkestra modunda alt ajanlarla yapıldı ve ana oturumda denetlendi:
-     - expo-share-intent çökme yaması (`patches/expo-share-intent+9.0.0.patch`).
-     - Kendi onay penceresi `src/ui/MessageDialog.tsx`; `App.tsx`, `CameraScreen`, `EditorScreen`'deki 8 `Alert.alert` kaldırıldı.
-     - `allowBackup: false` (`app.config.ts`).
-     - `react-native-safe-area-context` ile gerçek sistem çubuğu payları (`App.tsx` > `Frame`).
-  3. `expo prebuild` yeniden yapıldı; `cmake.dir` geri yazıldı; ReadOnly klasör tuzağı bulunup giderildi (yukarıda).
-  4. Faz 6 yerel commit edildi: `066b2cf` (push yok). Windows PowerShell 5.1'de çift tırnaklı commit mesajı `-m` ile bölünüyor; mesajı dosyaya yazıp `git commit -F <dosya>` kullan.
+  1. Faz 1–5 `22ec416`, Faz 6 `066b2cf` yerel commit (`faz-1-iskelet` dalı, push yok). Windows PowerShell 5.1'de çift tırnaklı commit mesajı `-m` ile bölünüyor; mesajı dosyaya yazıp `git commit -F <dosya>` kullan.
+  2. **Faz 7 (mağaza öncesi)** kullanıcı onayıyla 4 iş, orkestra modunda alt ajanlarla yapıldı, ana oturumda denetlendi (ayrıntı Kararlar'da):
+     - Yayın imzası eklentisi `plugins/withReleaseSigning.js` (+ `app.config.ts` kaydı).
+     - expo-share-intent yaması genişletildi: sıcak yolda kopya ana iş parçacığından çıktı, akış kapanıyor, logcat'e dosya yolu yazılmıyor.
+     - Boş `SEND_MULTIPLE` filtresi kaldırıldı (`app.config.ts`'ten `androidMultiIntentFilters` satırı silindi).
+     - Önizleme küçültme: `src/core/previewScale.ts` (+ test), `redactionEngine.downscaleForPreview`, `EditorScreen`. Ajan kutuyu dışa yuvarlamıştı; ana oturum güvenli yön olan İÇE yuvarlamaya çevirdi.
+     - Gizlilik/KVKK taslağı `docs/gizlilik-politikasi.md` + iç not `docs/play-veri-guvenligi.md`.
+  3. Faz 7 yerel commit edildi (`faz-1-iskelet`, push yok; "Faz 7: magaza oncesi hazirlik" commit'i).
 - **Doğrulandı mı:**
-  - `npx tsc --noEmit` temiz, `npm test` 7 suite / 119 test geçti.
-  - Release x86_64 derlendi. `aapt` çıktısında sistem izni yalnız CAMERA, `allowBackup=0x0`.
+  - `npx tsc --noEmit` temiz, `npm test` 8 suite / 133 test geçti.
+  - Prebuild sonrası manifest: yalnız `SEND` + `image/*`, `SEND_MULTIPLE` yok. Release x86_64 APK: sistem izni yalnız CAMERA, `allowBackup=0x0`, anahtar yokken `CN=Android Debug` imzası + `UYARI` satırı.
+  - Tam ABI `bundleRelease` atılacak bir TEST anahtarıyla derlendi (94 MB; arm64-v8a, armeabi-v7a, x86, x86_64): imza `CN=Belge Temizleyici TEST`, `jar verified`, uyarı yok. Test AAB'si ve test anahtarı sonra silindi (yanlışlıkla Play'e yüklenmesin).
   - MEmu (release):
-    - Eski APK sıcak yolda okunamayan paylaşımda `FileNotFoundException` ile çöküyordu. Yeni APK'da çökme yok, "Görsel açılamadı / Paylaşılan dosya okunamadı" penceresi çıkıyor.
-    - Soğuk yolda (FileNotFound ve SecurityException) aynı pencere çıkıyor, çökme yok. Eskiden sessizdi.
-    - Pencere düğmeleri 105 px (56 dp). Geri tuşu pencereyi kapatıyor ve uygulamayı kapatmıyor.
-    - "Karartma yok": geri ve Vazgeç göndermiyor, Gönder paylaşımı açıyor (Quick Share; uygulamanın kendisi listede yok).
-    - Photo Picker izinsiz açıldı. Sıcak Galeri "Paylaş" düzenleyiciyi açtı.
-    - Galeride uygulamanın yazdığı dosya yok.
-    - Kenar payı: içerik durum çubuğunun altında; alt düğmeler kenardan 30–59 px yukarıda.
+    - Okunamayan paylaşım: sıcak ve soğuk yolda "Görsel açılamadı" penceresi, çökme yok. Sıcak yoldaki log satırı ana iş parçacığında değil, executor iş parçacığında.
+    - 23 MB 6000×4500 görsel uygulama açıkken Galeri'den paylaşıldı: düzenleyici açıldı, ANR/çökme yok.
+    - **Uygulama kapalıyken Galeri'den başarılı paylaşım** (önceden doğrulanmamıştı): düzenleyici açıldı.
+    - Büyük görselde kutu çizme, "Otel" filigranı, Temizle ve Gönder (paylaşım penceresi açıldı), iki Geri Al: hepsi çalıştı, çökme yok.
+    - Logcat: uygulama sürecinde yalnız `ExpoShareIntent: Cannot read shared file (FileNotFoundException)`; dosya adı/yolu/URI, `FileDirectory`, `System.err` yok.
   - **Doğrulanmadı:**
-    - Başarılı **soğuk** Galeri paylaşımı. Galeri arayüz otomasyonu 4 denemede tutmadı; aynı yamalı kod yolu sıcakta çalıştı.
-    - Gezinme çubuklu gerçek telefonda alt pay.
-    - TalkBack.
-    - Kutu çizip gönderme bu turda yeniden denenmedi (Faz 5'te denendi).
+    - Önizlemenin görünümü (kutunun yeri, filigran): MEmu'da `screencap` boş, masaüstü ekran görüntüsü izni zaman aşımına uğradı. Mantık birim testlerde (CanvasKit) doğrulandı.
+    - Büyük görselde hız farkı ölçülmedi (emülatörde anlamlı değil); gerçek telefonda bakılmalı.
+    - Gezinme çubuklu gerçek telefonda alt pay, TalkBack, WhatsApp'a gerçek gönderim.
+    - Kullanıcının kendi anahtarıyla AAB (anahtar henüz yok).
 - **Açık sorunlar:**
-  - Yama ajanının bulguları (dokunulmadı, kullanıcı kararı):
-    - `app.config.ts`'teki `androidMultiIntentFilters: []` manifestte mimeType'sız boş bir `SEND_MULTIPLE` filtresi üretiyor; "yalnız ACTION_SEND" kararıyla çelişiyor.
-    - Kütüphane `openInputStream` akışını kapatmıyor.
-    - Sıcak yolda dosya kopyası ana iş parçacığında (büyük dosyada ANR riski).
-    - Yamadaki `Log.w` dosya yolunu logcat'e yazabilir (kütüphane zaten dosya adlarını Log.i ile yazıyor).
-  - "Dosyalar" uygulamasından `primary:` yoluyla paylaşılan görselde "Görsel açılamadı" çıkar (depolama izni bilerek kapalı). Galeri ve WhatsApp etkilenmez.
-  - Büyük görselde (4096 px'e kadar) her kutudan sonra tam çözünürlüklü önizleme yeniden çiziliyor; gerçek telefonda bakılmadı. WhatsApp'a gerçek gönderim denenmedi.
-  - Yalnız debug: dev-client "Tools" balonu Geri Al'ın sağ yarısını örtüyor; soğuk paylaşım önce DevLauncher'ı açıyor.
-  - Mağaza hazırlığı yok: yayın anahtarı yok, paket adı `com.belgetemizleyici.app` geçici, KVKK / gizlilik metni yok.
+  - Yeni açılan klasörlere de ReadOnly geliyor (Kotlin daemon, `mergeReleaseNativeLibs`); derleme düşerse öznitelik temizleyip tekrar derle. Kök neden bilinmiyor.
+  - Yama ajanının kapsam dışı bıraktıkları: `getFileInfo` cursor'ı istisnada kapanmıyor; JS `onError` metni URI içerebilir (gösterilmiyor); art arda iki paylaşımda öncekinin önbellek temizliği sonrakinin kopyasını silebilir (sonuç "Görsel açılamadı", çökme değil); büyük kopyada JS'de bekleme göstergesi yok.
+  - Satır sonu: `core.autocrlf=true`, `.gitattributes` yok; temiz klonda yama dosyaları CRLF çıkar, patch-package'ın bunu uygulayıp uygulamadığı denenmedi. Öneri: `.gitattributes` içine `*.patch text eol=lf`.
+  - "Dosyalar" uygulamasından `primary:` yoluyla paylaşılan görselde "Görsel açılamadı" çıkar (depolama izni bilerek kapalı).
+  - Yalnız debug: dev-client "Tools" balonu Geri Al'ın sağ yarısını örtüyor.
+  - Mağaza: kesin paket adı, yayın anahtarı, gizlilik metnindeki yer tutucular ve yayın yeri (URL), hedef kitle beyanı kullanıcıda.
 - **Sıradaki adım:**
-  1. MEmu'da elle 10 saniyelik kontrol: uygulama kapalıyken Galeri → Paylaş → Belge Temizleyici → düzenleyici açılmalı.
-  2. Gerçek telefonda: büyük fotoğrafla kutu çizme hızı, WhatsApp'a gönderim, gezinme çubuğunda alt pay.
-  3. Faz 7 kapsamını kullanıcıya sor: boş `SEND_MULTIPLE` filtresini kaldırma + mağaza hazırlığı (yükleme anahtarı, kesin paket adı, KVKK metni, imzalı AAB).
+  1. Kullanıcı: kesin paket adını seç (`app.config.ts` > `android.package`), yükleme anahtarını üret ("Yayın anahtarı" maddesi), gizlilik metnindeki yer tutucuları doldurup bir URL'de yayınla.
+  2. Gerçek telefonda: büyük fotoğrafla kutu çizme hızı ve önizlemenin görünümü, WhatsApp'a gönderim, gezinme çubuğunda alt pay.
+  3. İsteğe bağlı: `.gitattributes` içine `*.patch text eol=lf` (temiz klonda yama satır sonu riski).
 
 ## Kararlar
 - Sürümler: Expo SDK 58.1, React Native 0.88.1, TypeScript 6.0, Jest 30.5 + jest-expo 58.
@@ -102,7 +104,7 @@ Kullanıcıların ehliyet, kredi kartı ve banka dekontu gibi hassas görsellerd
 - Ekran geçişi: Expo Router sabit yığında olmadığı için yok; `App.tsx` içinde basit durum (`home` / `camera` / `editor`). Donanım geri tuşu kamerada ana ekrana, düzenleyicide kapatmaya gider.
 - Ön işleme (`documentLoader.ts`): kamera, galeri ve paylaşımdan gelen her görsel expo-image-manipulator ile yeniden çözülür, uzun kenarı en fazla 4096 px'e indirilir (oran korunur) ve JPEG `compress: 1` ile önbelleğe yazılır. Ham piksel koordinatları bu dosyanın boyutudur. Ardından önbellekte yalnız bu dosya bırakılır (yeni belgede temizlik kuralı).
 - Açılış temizliği `useShareIntent` bağlanmadan ÖNCE yapılır: expo-share-intent paylaşılan dosyayı ancak JS `getShareIntent` çağırınca önbelleğe kopyalıyor, önce temizlemek bu dosyayı korur. Düzenleyiciyi kapatmak ve paylaşım penceresi dosya silmez.
-- Önizleme, dışa aktarımı yapan motorun kendisiyle (`renderRedacted`) aynı ön işlenmiş dosyadan çizilir: ekranda görülen piksel = gönderilen piksel. Sürükleme sırasındaki yarı saydam kutu yalnız taslaktır; parmak kalkınca kutu motorla gerçek siyaha basılır.
+- Önizleme, dışa aktarımı yapan motorun kendisiyle (`renderRedacted`) aynı ön işlenmiş dosyadan çizilir: ekranda görülen piksel = gönderilen piksel (2026-12-03'te değişti: önizleme küçültülmüş kopyadan çizilir, aşağıdaki Faz 7 kararına bak). Sürükleme sırasındaki yarı saydam kutu yalnız taslaktır; parmak kalkınca kutu motorla gerçek siyaha basılır.
 - Hiç kutu yokken "Temizle ve Gönder" önce "Karartma yok … Yine de gönderilsin mi?" diye sorar.
 - Geri Al: kutu ekleme ve filigran değişikliği aynı geçmişte (en fazla 50 adım). `editorState.ts` alt ajanla yazıldı, ana oturumda okunup testlerle doğrulandı.
 - Ek düğme ve metinler (kurallardaki listeye ek): `Fotoğraf Çek`, `Galeriden Seç`, `Çek`, `Vazgeç`, `İzin Ver`, `Kapat`, `Tamam`. Tüm düğme ve çipler en az 56 dp (`MIN_TOUCH`).
@@ -115,6 +117,11 @@ Kullanıcıların ehliyet, kredi kartı ve banka dekontu gibi hassas görsellerd
 - 2026-12-03: Sistem `Alert` kullanılmaz. Tüm uyarı ve onaylar `src/ui/MessageDialog.tsx` (RN `Modal`, `statusBarTranslucent` + `navigationBarTranslucent`, düğmeler `ActionButton` ≥56 dp). Ekran `dialog` durumunu tutar; tek düğmesiz içerikte `Tamam` çıkar. Geri tuşu = iptal; "Karartma yok"da göndermez. Düzenleyicide görsel açılamazsa pencere düzenleyicide kalır, `Tamam`/geri ile düzenleyici kapanır.
 - 2026-12-03: expo-share-intent yaması `patches/expo-share-intent+9.0.0.patch` (`postinstall: patch-package` ile uygulanır). Okunamayan URI hem sıcak hem soğuk yolda kütüphanenin `onError` olayına gider (`useShareIntent().error` → App.tsx "Görsel açılamadı"), uygulama çökmez. Kütüphane kaynaktan derleniyor; `buildFromSource` gerekmez. Yamayı yeniden üretirken: `npx patch-package expo-share-intent --exclude '^android.build.|^package.json$'` (yoksa ~180 KB derleme çıktısı yamaya girer; Git Bash'te ters bölü kullanma). Sürüm değişirse yeniden üret ve MEmu'da okunamayan URI testini tekrarla.
 - 2026-12-03: `android.allowBackup: false` (`app.config.ts`): hassas belge uygulaması, veri hiçbir zaman Google yedeğine girmez.
+- 2026-12-03: Faz 7 kapsamı kullanıcı onayıyla: mağaza hazırlığı (yayın imzası ayarı + imzalı AAB + Türkçe gizlilik/KVKK taslağı; anahtarı ve parolayı kullanıcı üretir), paylaşımda donma riski (kopya ana iş parçacığından çıkar, akış kapanır, logcat'e dosya yolu yazılmaz), boş `SEND_MULTIPLE` filtresinin kaldırılması, büyük görselde önizleme hızı. Kesin paket adı ertelendi: mağazaya yüklemeden önce yeniden sorulacak.
+- 2026-12-03: Önizleme belge başına bir kez küçültülmüş kopyadan çizilir (uzun kenar ≤ 2048, `src/core/previewScale.ts` > `PREVIEW_MAX_EDGE`; `redactionEngine.downscaleForPreview`), yine aynı motorla (`renderRedacted`). Kutular önizlemeye İÇE yuvarlanır: önizlemede siyah görünen her piksel çıktıda da kesin siyahtır, çıktı en çok bir önizleme pikseli fazla karartır, hiçbir zaman eksik değil. Durumdaki kutular ve çıktı tam çözünürlükte kalır. Bilinen sapma: filigran yazısı 12–160 px ile sınırlı olduğu için kısa kenarı ~3556 px'ten büyük görüntülerde çıktıdaki yazı, önizlemedekinden oransal olarak biraz küçük kalır.
+- 2026-12-03: Yayın imzası `plugins/withReleaseSigning.js` ile (prebuild'de `build.gradle`'a eklenir, çapa bulunamazsa prebuild bilerek düşer). Anahtar ve parola yalnız kullanıcının `%USERPROFILE%\.gradle\gradle.properties` dosyasında; repoda, kodda ve sohbette yok.
+- 2026-12-03: expo-share-intent yaması genişletildi. Sıcak yolda (OnNewIntent, ana iş parçacığı) dosya okuma/kopya tek iş parçacıklı executor'a alındı, olay sırası korunuyor. Soğuk yol (AsyncFunction kuyruğu) aynı executor'da bekleyerek eski sırayı ve `intent = null` temizliğini koruyor. `BitmapFactory` akışı `use` ile kapanıyor. Logcat'e yalnız istisna sınıf adı yazılıyor; `FileDirectory` Log.i ve `printStackTrace` kaldırıldı. JS'e giden `onError` metni sözleşme gereği hâlâ URI içerebilir; App.tsx bunu göstermez.
+- 2026-12-03: Gizlilik taslakları: `docs/gizlilik-politikasi.md` (yayınlanabilir, `[Geliştirici adı]` / `[İletişim e-postası]` / `[Yürürlük tarihi]` yer tutuculu) ve `docs/play-veri-guvenligi.md` (iç not, yayınlanmaz: Veri güvenliği yanıtları, CAMERA gerekçesi, kullanıcı kararları). Hukuki gözden geçirme önerilir.
 
 ---
 

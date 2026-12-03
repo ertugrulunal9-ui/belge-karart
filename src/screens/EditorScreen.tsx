@@ -10,7 +10,8 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { computeContainLayout, rectFromPoints, screenRectToPixelRect } from '../core/coordinates';
 import type { ContainLayout, ScreenPoint, ScreenRect, ScreenSize } from '../core/coordinates';
 import { canUndo, createEditorState, editorReducer } from '../core/editorState';
-import { decodeImage, exportRedactedDocument, renderRedacted } from '../core/redactionEngine';
+import { decodeImage, downscaleForPreview, exportRedactedDocument, renderRedacted } from '../core/redactionEngine';
+import { scaleBoxToPreview } from '../core/previewScale';
 import { buildWatermarkText } from '../core/watermarkLayout';
 import type { RedactionDocument, SourceDocument } from '../types/document';
 import { ActionButton, COLORS } from '../ui/ActionButton';
@@ -77,19 +78,40 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
   const { boxes, watermark } = state.present;
   const watermarkText = useMemo(() => buildWatermarkText(watermark, new Date()), [watermark]);
 
-  // Önizleme, gönderilecek çıktıyı üreten motorun kendisiyle çizilir.
-  const preview = useMemo(() => {
+  // Önizleme kaynağı: belge başına BİR kez küçültülür (kaynak zaten küçükse kaynağın kendisi).
+  // Gönderilen çıktı bundan etkilenmez; tam çözünürlük dosyadan ayrıca üretilir.
+  const previewSource = useMemo(() => {
     if (!source) return null;
     try {
+      return downscaleForPreview(source);
+    } catch {
+      return null;
+    }
+  }, [source]);
+
+  useEffect(
+    () => () => {
+      // Kaynağın kendisi kullanıldıysa onu burada dispose etme.
+      if (previewSource && previewSource !== source) previewSource.dispose();
+    },
+    [previewSource, source]
+  );
+
+  // Önizleme, gönderilecek çıktıyı üreten motorun kendisiyle (küçük kopyada) çizilir;
+  // kutular önizleme piksel uzayına içe yuvarlanarak ölçeklenir (önizlemede siyah = çıktıda kesin siyah).
+  const preview = useMemo(() => {
+    if (!previewSource) return null;
+    try {
+      const previewSize = { width: previewSource.width(), height: previewSource.height() };
       return renderRedacted(
-        source,
-        boxes.map((box) => box.rect),
+        previewSource,
+        boxes.map((box) => scaleBoxToPreview(box.rect, document.size, previewSize)),
         watermarkText ? { text: watermarkText, font } : null
       );
     } catch {
       return null;
     }
-  }, [source, boxes, watermarkText, font]);
+  }, [previewSource, boxes, watermarkText, font, document.size]);
 
   useEffect(() => () => preview?.dispose(), [preview]);
 

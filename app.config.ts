@@ -50,7 +50,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-share-intent',
       {
         androidIntentFilters: ['image/*'],
-        androidMultiIntentFilters: [],
+        // androidMultiIntentFilters bilerek yok: boş dizi bile mimeType'sız bir
+        // SEND_MULTIPLE filtresi üretir. Yalnız tek görsel (ACTION_SEND) alınır.
         disableIOS: true,
       },
     ],
@@ -61,5 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withoutDocumentScanner.js',
     // Release manifestinden INTERNET ve ACCESS_NETWORK_STATE'i kaldırır (debug'a dokunmaz).
     './plugins/withOfflineRelease.js',
+    // Release'i BELGE_UPLOAD_* Gradle özellikleriyle yayın anahtarına imzalatır (yoksa debug imzası + uyarı).
+    './plugins/withReleaseSigning.js',
   ],
 });

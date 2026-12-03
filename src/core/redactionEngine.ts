@@ -9,13 +9,14 @@
  * Kutular en son çizilir; filigran dahil hiçbir şey kutunun üstüne binmez.
  * Hatalı bir kutu sessizce atlanmaz, tüm işlem durdurulur (kapalı başarısızlık).
  */
-import { BlendMode, ImageFormat, PaintStyle, Skia } from '@shopify/react-native-skia';
+import { BlendMode, FilterMode, ImageFormat, MipmapMode, PaintStyle, Skia } from '@shopify/react-native-skia';
 import type { SkCanvas, SkFont, SkImage, SkSurface } from '@shopify/react-native-skia';
 import { File } from 'expo-file-system';
 
 import type { ExportedImage, PixelRect, RedactionDocument } from '../types/document';
 import { createOutputFile } from './cacheManager';
 import { isExifFree } from './jpegMetadata';
+import { PREVIEW_MAX_EDGE, computePreviewSize } from './previewScale';
 import {
   WATERMARK_COLOR_ARGB,
   buildWatermarkText,
@@ -120,6 +121,34 @@ export function renderRedacted(
   surface.flush();
   const snapshot = surface.makeImageSnapshot();
   // GPU dokusuna bağlı görüntüyü belleğe kopyala; kodlama GL bağlamına bağlı kalmasın.
+  return snapshot.makeNonTextureImage() ?? snapshot;
+}
+
+/**
+ * Yalnız ÖNİZLEME için: kaynağı uzun kenarı `maxEdge`'i aşmayacak şekilde
+ * küçültür (çıktıya hiç girmez). Kaynak zaten küçük/eşitse kopya yapmaz ve
+ * kaynağın kendisini döndürür; çağıran `result === source` ise ikinci kez
+ * dispose etmemelidir.
+ */
+export function downscaleForPreview(source: SkImage, maxEdge: number = PREVIEW_MAX_EDGE): SkImage {
+  const size = computePreviewSize({ width: source.width(), height: source.height() }, maxEdge);
+  if (size.width === source.width() && size.height === source.height()) return source;
+
+  const surface = makeSurface(size.width, size.height);
+  const canvas = surface.getCanvas();
+  canvas.clear(Skia.Color(BACKGROUND_COLOR_ARGB));
+  const paint = Skia.Paint();
+  paint.setAntiAlias(true);
+  canvas.drawImageRectOptions(
+    source,
+    Skia.XYWHRect(0, 0, source.width(), source.height()),
+    Skia.XYWHRect(0, 0, size.width, size.height),
+    FilterMode.Linear,
+    MipmapMode.None,
+    paint
+  );
+  surface.flush();
+  const snapshot = surface.makeImageSnapshot();
   return snapshot.makeNonTextureImage() ?? snapshot;
 }
 
