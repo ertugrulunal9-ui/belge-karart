@@ -3,7 +3,7 @@ import type { SkImage } from '@shopify/react-native-skia';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
@@ -14,6 +14,8 @@ import { decodeImage, exportRedactedDocument, renderRedacted } from '../core/red
 import { buildWatermarkText } from '../core/watermarkLayout';
 import type { RedactionDocument, SourceDocument } from '../types/document';
 import { ActionButton, COLORS } from '../ui/ActionButton';
+import { MessageDialog } from '../ui/MessageDialog';
+import type { DialogContent } from '../ui/MessageDialog';
 import { WatermarkPicker } from '../ui/WatermarkPicker';
 
 interface EditorScreenProps {
@@ -27,6 +29,7 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
   const [viewSize, setViewSize] = useState<ScreenSize | null>(null);
   const [draft, setDraft] = useState<ScreenRect | null>(null);
   const [sending, setSending] = useState(false);
+  const [dialog, setDialog] = useState<DialogContent | null>(null);
 
   const startRef = useRef<ScreenPoint | null>(null);
   const draftRef = useRef<ScreenRect | null>(null);
@@ -50,8 +53,13 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
       })
       .catch(() => {
         if (!alive) return;
-        Alert.alert('Görsel açılamadı', 'Lütfen başka bir görsel deneyin.');
-        onClose();
+        // Pencere editörün içinde durur; düzenleyici ancak "Tamam"/geri ile kapanır.
+        setDialog({
+          title: 'Görsel açılamadı',
+          message: 'Lütfen başka bir görsel deneyin.',
+          buttons: [{ label: 'Tamam', onPress: onClose }],
+          onCancel: onClose,
+        });
       });
     return () => {
       alive = false;
@@ -140,7 +148,7 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
         dialogTitle: 'Temizlenmiş belgeyi gönder',
       });
     } catch {
-      Alert.alert('Gönderilemedi', 'Belge hazırlanamadı. Lütfen tekrar deneyin.');
+      setDialog({ title: 'Gönderilemedi', message: 'Belge hazırlanamadı. Lütfen tekrar deneyin.' });
     } finally {
       setSending(false);
     }
@@ -151,10 +159,14 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
       void send();
       return;
     }
-    Alert.alert('Karartma yok', 'Hiçbir alan karartılmadı. Yine de gönderilsin mi?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Gönder', onPress: () => void send() },
-    ]);
+    setDialog({
+      title: 'Karartma yok',
+      message: 'Hiçbir alan karartılmadı. Yine de gönderilsin mi?',
+      buttons: [
+        { label: 'Vazgeç', variant: 'secondary', onPress: () => {} },
+        { label: 'Gönder', variant: 'primary', onPress: () => void send() },
+      ],
+    });
   };
 
   return (
@@ -219,6 +231,8 @@ export function EditorScreen({ document, onClose }: EditorScreenProps) {
           disabled={sending || !preview}
         />
       </View>
+
+      <MessageDialog dialog={dialog} onClose={() => setDialog(null)} />
     </View>
   );
 }

@@ -2,15 +2,15 @@ import * as ImagePicker from 'expo-image-picker';
 import { useShareIntent } from 'expo-share-intent';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   BackHandler,
-  StatusBar as NativeStatusBar,
   StyleSheet,
   View,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { purgeTemporaryFiles } from './src/core/cacheManager';
 import { loadDocument } from './src/core/documentLoader';
@@ -19,14 +19,8 @@ import { EditorScreen } from './src/screens/EditorScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import type { DocumentSource, SourceDocument } from './src/types/document';
 import { COLORS } from './src/ui/ActionButton';
-
-/**
- * Android'de uygulama kenardan kenara çizilir. react-native-safe-area-context sabit yığında
- * olmadığı için sistem çubuklarının yüksekliği yaklaşık verilir: üstte durum çubuğu, altta
- * 3 tuşlu gezinme çubuğuna yetecek pay.
- */
-const TOP_INSET = NativeStatusBar.currentHeight ?? 0;
-const BOTTOM_INSET = 48;
+import { MessageDialog } from './src/ui/MessageDialog';
+import type { DialogContent } from './src/ui/MessageDialog';
 
 type Screen = 'home' | 'camera' | 'editor';
 
@@ -42,17 +36,33 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StatusBar style="dark" />
-      <View style={styles.frame}>
-        {cleaned ? (
-          <Main />
-        ) : (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-          </View>
-        )}
-      </View>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <Frame>
+          {cleaned ? (
+            <Main />
+          ) : (
+            <View style={styles.center}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+            </View>
+          )}
+        </Frame>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * Android'de uygulama kenardan kenara çizilir: içerik, sistem çubuklarının (durum çubuğu,
+ * gezinme/hareket çubuğu) gerçek payı kadar içeri alınır. Ekranların kendi iç boşluğu
+ * (16-24 dp) alt kenarda ayrıca nefes payı bırakır, bu yüzden ek en az pay konmaz.
+ */
+function Frame({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.frame, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      {children}
+    </View>
   );
 }
 
@@ -61,6 +71,7 @@ function Main() {
   const [document, setDocument] = useState<SourceDocument | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const [dialog, setDialog] = useState<DialogContent | null>(null);
   const { hasShareIntent, shareIntent, resetShareIntent, error } = useShareIntent();
 
   const openInput = useCallback(async (input: string, source: DocumentSource) => {
@@ -74,7 +85,7 @@ function Main() {
       setDocument(loaded);
       setScreen('editor');
     } catch {
-      Alert.alert('Görsel açılamadı', 'Lütfen başka bir görsel deneyin.');
+      setDialog({ title: 'Görsel açılamadı', message: 'Lütfen başka bir görsel deneyin.' });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -89,12 +100,12 @@ function Main() {
     if (file) {
       void openInput(file.path, 'share-intent');
     } else {
-      Alert.alert('Desteklenmeyen içerik', 'Yalnızca fotoğraf paylaşabilirsiniz.');
+      setDialog({ title: 'Desteklenmeyen içerik', message: 'Yalnızca fotoğraf paylaşabilirsiniz.' });
     }
   }, [hasShareIntent, shareIntent, busy, openInput, resetShareIntent]);
 
   useEffect(() => {
-    if (error) Alert.alert('Görsel açılamadı', 'Paylaşılan dosya okunamadı.');
+    if (error) setDialog({ title: 'Görsel açılamadı', message: 'Paylaşılan dosya okunamadı.' });
   }, [error]);
 
   useEffect(() => {
@@ -119,7 +130,7 @@ function Main() {
       const asset = result.canceled ? undefined : result.assets[0];
       if (asset) await openInput(asset.uri, 'gallery');
     } catch {
-      Alert.alert('Galeri açılamadı', 'Lütfen tekrar deneyin.');
+      setDialog({ title: 'Galeri açılamadı', message: 'Lütfen tekrar deneyin.' });
     }
   }, [openInput]);
 
@@ -129,25 +140,33 @@ function Main() {
     setDocument(null);
   }, []);
 
+  const closeDialog = useCallback(() => setDialog(null), []);
+
+  let content;
   if (screen === 'camera') {
-    return (
+    content = (
       <CameraScreen
         onCapture={(uri) => void openInput(uri, 'camera')}
         onCancel={() => setScreen('home')}
       />
     );
-  }
-
-  if (screen === 'editor' && document) {
-    return <EditorScreen key={document.uri} document={document} onClose={closeEditor} />;
+  } else if (screen === 'editor' && document) {
+    content = <EditorScreen key={document.uri} document={document} onClose={closeEditor} />;
+  } else {
+    content = (
+      <HomeScreen
+        busy={busy}
+        onCamera={() => setScreen('camera')}
+        onGallery={() => void pickFromGallery()}
+      />
+    );
   }
 
   return (
-    <HomeScreen
-      busy={busy}
-      onCamera={() => setScreen('camera')}
-      onGallery={() => void pickFromGallery()}
-    />
+    <>
+      {content}
+      <MessageDialog dialog={dialog} onClose={closeDialog} />
+    </>
   );
 }
 
@@ -158,8 +177,6 @@ const styles = StyleSheet.create({
   },
   frame: {
     flex: 1,
-    paddingTop: TOP_INSET,
-    paddingBottom: BOTTOM_INSET,
   },
   center: {
     flex: 1,

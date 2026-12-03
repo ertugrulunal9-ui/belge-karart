@@ -23,6 +23,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Hassas belge uygulaması: uygulama verisi hiçbir zaman Google yedeğine/geri yüklemeye girmez.
+    allowBackup: false,
     // Şablonun ve kütüphanelerin eklediği, uygulamanın kullanmadığı izinler
     // (tools:node="remove" ile tüm varyantlardan düşer). CAMERA kalır.
     // - RECORD_AUDIO: expo-camera varsayılanı; yalnız fotoğraf çekiyoruz.

@@ -1,0 +1,50 @@
+diff --git a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
+index ff5b100..769434a 100644
+--- a/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
++++ b/node_modules/expo-share-intent/android/src/main/java/expo/modules/shareintent/ExpoShareIntentModule.kt
+@@ -111,6 +111,26 @@ class ExpoShareIntentModule : Module() {
+             )
+         }
+ 
++        // Patched (belge-temizleyici): a shared URI that cannot be read (file deleted, read grant
++        // missing or revoked, broken provider) made getFileInfo throw. From OnNewIntent (app already
++        // running) that exception crashed the app; from getShareIntent (cold start) it only rejected
++        // a promise that useShareIntent never observes. Report it on the existing "onError" event
++        // (useShareIntent's `error`) and drop this share instead.
++        private fun getFileInfoOrNotifyError(uri: Uri): Map<String, String?>? {
++            return try {
++                getFileInfo(uri)
++            } catch (e: Exception) {
++                // Realistic causes: FileNotFoundException/IOException (openInputStream on a deleted
++                // file), SecurityException (no read grant), IllegalArgumentException,
++                // IllegalStateException, UnsupportedOperationException and SQLiteException rethrown
++                // by the provider across Binder, NullPointerException from the `!!` on query()/getType(),
++                // CursorIndexOutOfBoundsException on an empty cursor. Errors (e.g. OOM) are not caught.
++                Log.w("ExpoShareIntent", "Cannot read shared file", e)
++                notifyError("Cannot read shared file (${e.javaClass.simpleName})")
++                null
++            }
++        }
++
+         fun handleShareIntent(intent: Intent) {
+             val activity = instance?.currentActivity
+             if (activity != null && !activity.isTaskRoot) {
+@@ -142,14 +162,16 @@ class ExpoShareIntentModule : Module() {
+                 if (intent.action == Intent.ACTION_SEND) {
+                     val uri = intent.parcelable<Uri>(Intent.EXTRA_STREAM);
+                     if (uri != null) {
+-                        notifyShareIntent(mapOf( "files" to arrayOf(getFileInfo(uri), "type" to "file")))
++                        val fileInfo = getFileInfoOrNotifyError(uri) ?: return
++                        notifyShareIntent(mapOf( "files" to arrayOf(fileInfo, "type" to "file")))
+                     } else {
+                         notifyError("empty uri for file sharing: " + intent.action)
+                     }
+                 } else if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                     val uris = intent.parcelableArrayList<Uri>(Intent.EXTRA_STREAM)
+                     if (uris != null) {
+-                        notifyShareIntent(mapOf( "files" to uris.map { getFileInfo(it) }, "type" to "file"))
++                        val files = uris.map { getFileInfoOrNotifyError(it) ?: return }
++                        notifyShareIntent(mapOf( "files" to files, "type" to "file"))
+                     } else {
+                         notifyError("empty uris array for file sharing: " + intent.action)
+                     }
