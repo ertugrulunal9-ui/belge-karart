@@ -48,7 +48,7 @@ Kullanıcıların ehliyet, kredi kartı ve banka dekontu gibi hassas görsellerd
      - `allowBackup: false` (`app.config.ts`).
      - `react-native-safe-area-context` ile gerçek sistem çubuğu payları (`App.tsx` > `Frame`).
   3. `expo prebuild` yeniden yapıldı; `cmake.dir` geri yazıldı; ReadOnly klasör tuzağı bulunup giderildi (yukarıda).
-  4. Faz 6 **commit edilmedi**.
+  4. Faz 6 yerel commit edildi: `066b2cf` (push yok). Windows PowerShell 5.1'de çift tırnaklı commit mesajı `-m` ile bölünüyor; mesajı dosyaya yazıp `git commit -F <dosya>` kullan.
 - **Doğrulandı mı:**
   - `npx tsc --noEmit` temiz, `npm test` 7 suite / 119 test geçti.
   - Release x86_64 derlendi. `aapt` çıktısında sistem izni yalnız CAMERA, `allowBackup=0x0`.
@@ -76,7 +76,7 @@ Kullanıcıların ehliyet, kredi kartı ve banka dekontu gibi hassas görsellerd
   - Yalnız debug: dev-client "Tools" balonu Geri Al'ın sağ yarısını örtüyor; soğuk paylaşım önce DevLauncher'ı açıyor.
   - Mağaza hazırlığı yok: yayın anahtarı yok, paket adı `com.belgetemizleyici.app` geçici, KVKK / gizlilik metni yok.
 - **Sıradaki adım:**
-  1. Faz 6'yı commit et (`git add -A; git commit`), sonra MEmu'da elle 10 saniyelik kontrol: uygulama kapalıyken Galeri → Paylaş → Belge Temizleyici → düzenleyici açılmalı.
+  1. MEmu'da elle 10 saniyelik kontrol: uygulama kapalıyken Galeri → Paylaş → Belge Temizleyici → düzenleyici açılmalı.
   2. Gerçek telefonda: büyük fotoğrafla kutu çizme hızı, WhatsApp'a gönderim, gezinme çubuğunda alt pay.
   3. Faz 7 kapsamını kullanıcıya sor: boş `SEND_MULTIPLE` filtresini kaldırma + mağaza hazırlığı (yükleme anahtarı, kesin paket adı, KVKK metni, imzalı AAB).
 
