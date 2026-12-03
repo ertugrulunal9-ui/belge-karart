@@ -1,0 +1,63 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'Belge Temizleyici',
+  slug: 'belge-temizleyici',
+  version: '1.0.0',
+  // expo-share-intent bir scheme olmadan prebuild'i durdurur.
+  scheme: 'belgetemizleyici',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'light',
+  ios: {
+    supportsTablet: true,
+  },
+  android: {
+    // Play'e çıkmadan önce kesinleştir: yayından sonra değiştirilemez.
+    package: 'com.belgetemizleyici.app',
+    adaptiveIcon: {
+      backgroundColor: '#E6F4FE',
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+    // Şablonun ve kütüphanelerin eklediği, uygulamanın kullanmadığı izinler
+    // (tools:node="remove" ile tüm varyantlardan düşer). CAMERA kalır.
+    // - RECORD_AUDIO: expo-camera varsayılanı; yalnız fotoğraf çekiyoruz.
+    // - READ/WRITE_EXTERNAL_STORAGE: Android 12 ve altında geniş depolama erişimi.
+    //   Galeri seçimi Photo Picker ile izinsiz çalışır (launchImageLibraryAsync).
+    // - SYSTEM_ALERT_WINDOW, VIBRATE: şablondan geliyor, kullanılmıyor.
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.VIBRATE',
+    ],
+  },
+  web: {
+    favicon: './assets/favicon.png',
+  },
+  plugins: [
+    // Galeri/WhatsApp "Paylaş" menüsünden tek görsel alma: ACTION_SEND + image/*.
+    // Paylaşım ALMA yalnızca bu eklentiyle yapılır; expo-sharing sadece dışa paylaşım
+    // için kullanılır, onun alma eklentisi bilerek eklenmedi (çift intent filter olmasın).
+    [
+      'expo-share-intent',
+      {
+        androidIntentFilters: ['image/*'],
+        androidMultiIntentFilters: [],
+        disableIOS: true,
+      },
+    ],
+    // Barkod tarayıcı (Google ML Kit) kullanılmıyor; APK'ya girmesin. Android'de ancak
+    // expo-camera kaynaktan derlenince işler: package.json > expo.autolinking.android.buildFromSource.
+    ['expo-camera', { barcodeScannerEnabled: false }],
+    // Aynı nedenle ML Kit belge tarayıcısı da çıkarılır (eklenti ayarı yok, gradle özelliği).
+    './plugins/withoutDocumentScanner.js',
+    // Release manifestinden INTERNET ve ACCESS_NETWORK_STATE'i kaldırır (debug'a dokunmaz).
+    './plugins/withOfflineRelease.js',
+  ],
+});
