@@ -14,8 +14,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
   },
   android: {
-    // Play'e çıkmadan önce kesinleştir: yayından sonra değiştirilemez.
-    package: 'com.belgetemizleyici.app',
+    // Kesin (2026-12-04, kullanıcı kararı). Play'e yüklendikten sonra değiştirilemez.
+    package: 'dev.ertugrul.belgetemizleyici',
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/android-icon-foreground.png',

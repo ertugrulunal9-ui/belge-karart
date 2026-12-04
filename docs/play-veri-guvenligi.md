@@ -41,11 +41,11 @@ Koddan dayanak: kamera izni `src/screens/CameraScreen.tsx` (`useCameraPermission
 
 ## 4. Kullanıcının karar vermesi / doğrulaması gereken maddeler
 
-1. Gizlilik metninin yayın yeri (ör. GitHub Pages, kendi sitesi, Notion sayfası) ve kalıcı URL'si. Play ve mağaza girişi için herkese açık, giriş istemeyen sayfa gerekir.
-2. Metindeki yer tutucular: `[Geliştirici adı]`, `[İletişim e-postası]`, `[Yürürlük tarihi]`. Gerçek kişi/ticari unvan, KVKK veri sorumlusu bilgisi ve başvuru adresi kullanıcıdan.
+1. ~~Gizlilik metninin yayın yeri~~ Karar verildi (2026-12-04): GitHub Pages, `https://ertugrulunal9-ui.github.io/gizlilik/belge-temizleyici/` (depo `ertugrulunal9-ui/gizlilik`, herkese açık, giriş istemez). Play Console'a bu adres girilir.
+2. ~~Metindeki yer tutucular~~ Dolduruldu (2026-12-04): Ertuğrul Ünal, `ertugrul@oyunfirsat.com` (Tonu ile aynı), yürürlük 4 Aralık 2026.
 3. Geliştirici hesabı türü (bireysel/kurumsal) ve KVKK açısından veri sorumlusu kimliği. Kullanıcı doğrulamalı; hukukçuya sorulmalı.
-4. Kesin paket adı: şu an `com.belgetemizleyici.app` geçici (`app.config.ts` satır 18, AGENTS.md Kararlar). Yayından sonra değiştirilemez. Karar kullanıcıda.
-5. Yayın imza anahtarı ve Play App Signing kararı: AGENTS.md'ye göre release şu an Expo şablonunun debug anahtarıyla imzalı, yayın anahtarı yok. Kullanıcı üretir.
+4. ~~Kesin paket adı~~ Karar verildi (2026-12-04): `dev.ertugrul.belgetemizleyici` (`app.config.ts`). Yayından sonra değiştirilemez.
+5. ~~Yayın imza anahtarı~~ Üretildi (2026-12-04): yükleme anahtarı `CN=Belge Temizleyici, C=TR`, imzalı AAB derlendi (AGENTS.md Güncel durum). Play App Signing'i kabul etmek kullanıcıda.
 6. Hedef kitle ve çocuk politikası beyanı (bkz. bölüm 2).
 7. Veri güvenliği formundaki "paylaşılan veri" yanıtı: Sistem paylaşım penceresinin Play tarafından "paylaşım" sayılıp sayılmayacağı. Kullanıcı doğrulamalı.
 8. Doğrulanmadı: Son release APK/AAB'nin manifesti. AGENTS.md (2026-12-03) yalnız x86_64 release için `aapt` çıktısında yalnız CAMERA olduğunu ve `allowBackup=0x0` olduğunu kaydediyor; yayın AAB'si üretilince tekrar denetle.

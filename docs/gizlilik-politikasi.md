@@ -2,7 +2,7 @@
 
 # Belge Temizleyici — Gizlilik Politikası ve KVKK Aydınlatma Metni
 
-Yürürlük tarihi: [Yürürlük tarihi]
+Yürürlük tarihi: 4 Aralık 2026
 
 Belge Temizleyici, ehliyet, kart, dekont gibi görsellerdeki hassas alanları karartıp filigran ekleyerek paylaşmanızı sağlayan bir Android uygulamasıdır. Uygulama tamamen çevrimdışı çalışır.
 
@@ -10,8 +10,8 @@ Kısaca: Fotoğraflarınız, siz "Temizle ve Gönder" ile seçtiğiniz bir uygul
 
 ## Veri sorumlusu
 
-- Geliştirici / veri sorumlusu: [Geliştirici adı]
-- İletişim: [İletişim e-postası]
+- Geliştirici / veri sorumlusu: Ertuğrul Ünal
+- İletişim: ertugrul@oyunfirsat.com
 
 Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamındaki aydınlatma yükümlülüğü için de hazırlanmıştır.
 
@@ -65,7 +65,7 @@ KVKK madde 11 uyarınca veri sorumlusuna başvurarak şu haklara sahipsiniz:
 - Otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme
 - Kanuna aykırı işlenmesi nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme
 
-Başvuru yolu: [İletişim e-postası] adresine yazabilirsiniz. Uygulama geliştiriciye veri göndermediği için elimizde sizinle ilişkilendirilebilecek bir veri bulunmaz. Cihazınızdaki geçici dosyaları yukarıda anlatıldığı gibi kendiniz silebilirsiniz.
+Başvuru yolu: ertugrul@oyunfirsat.com adresine yazabilirsiniz. Uygulama geliştiriciye veri göndermediği için elimizde sizinle ilişkilendirilebilecek bir veri bulunmaz. Cihazınızdaki geçici dosyaları yukarıda anlatıldığı gibi kendiniz silebilirsiniz.
 
 ## Çocuklar
 
@@ -77,4 +77,4 @@ Bu metin güncellenebilir. Güncel sürüm bu sayfada yayımlanır ve yürürlü
 
 ## İletişim
 
-[Geliştirici adı] — [İletişim e-postası]
+Ertuğrul Ünal — ertugrul@oyunfirsat.com
