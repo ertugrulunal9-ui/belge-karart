@@ -2,11 +2,11 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Belge Temizleyici',
-  slug: 'belge-temizleyici',
+  name: 'Belge Karart',
+  slug: 'belge-karart',
   version: '1.0.0',
   // expo-share-intent bir scheme olmadan prebuild'i durdurur.
-  scheme: 'belgetemizleyici',
+  scheme: 'belgekarart',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -14,10 +14,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
   },
   android: {
-    // Kesin (2026-12-04, kullanıcı kararı). Play'e yüklendikten sonra değiştirilemez.
-    package: 'dev.ertugrul.belgetemizleyici',
+    // Kesin (2026-12-06, kullanıcı kararı). Play'e yüklendikten sonra değiştirilemez.
+    package: 'dev.ertugrul.belgekarart',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#141517',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -49,9 +49,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-share-intent',
       {
-        androidIntentFilters: ['image/*'],
+        androidIntentFilters: ['image/*', 'application/pdf'],
         // androidMultiIntentFilters bilerek yok: boş dizi bile mimeType'sız bir
-        // SEND_MULTIPLE filtresi üretir. Yalnız tek görsel (ACTION_SEND) alınır.
+        // SEND_MULTIPLE filtresi üretir. Yalnız tek dosya (ACTION_SEND) alınır.
         disableIOS: true,
       },
     ],

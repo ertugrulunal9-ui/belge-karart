@@ -36,8 +36,8 @@ describe('createEditorState', () => {
   });
 
   it('verilen filigranla başlar', () => {
-    const state = createEditorState({ kind: 'preset', preset: 'hotel' });
-    expect(state.present.watermark).toEqual({ kind: 'preset', preset: 'hotel' });
+    const state = createEditorState({ kind: 'preset', preset: 'real-estate' });
+    expect(state.present.watermark).toEqual({ kind: 'preset', preset: 'real-estate' });
   });
 });
 
@@ -88,40 +88,70 @@ describe('addBox', () => {
   });
 });
 
-describe('setWatermark', () => {
-  it('filigranı değiştirir ve geçmişe yazar', () => {
-    const state = run(createEditorState(), { type: 'setWatermark', watermark: { kind: 'preset', preset: 'hotel' } });
-    expect(state.present.watermark).toEqual({ kind: 'preset', preset: 'hotel' });
-    expect(state.past).toHaveLength(1);
-    expect(state.past[0].watermark).toEqual({ kind: 'none' });
+describe('removeBox', () => {
+  it('var olan kutuyu siler ve önceki durumu geçmişe yazar', () => {
+    const state = run(
+      createEditorState(),
+      { type: 'addBox', id: 'a', rect },
+      { type: 'addBox', id: 'b', rect: { ...rect, x: 50 } },
+      { type: 'removeBox', id: 'a' },
+    );
+    expect(state.present.boxes.map((b) => b.id)).toEqual(['b']);
+    expect(state.past).toHaveLength(3);
   });
 
-  it('aynı filigran (none) geçmiş oluşturmaz', () => {
+  it('bulunmayan kimlikte aynı durumu döndürür', () => {
+    const state = run(createEditorState(), { type: 'addBox', id: 'a', rect });
+    expect(editorReducer(state, { type: 'removeBox', id: 'yok' })).toBe(state);
+  });
+
+  it('removeBox sonrası undo silinen kutuyu geri getirir', () => {
+    const state = run(
+      createEditorState(),
+      { type: 'addBox', id: 'a', rect },
+      { type: 'removeBox', id: 'a' },
+      { type: 'undo' },
+    );
+    expect(state.present.boxes.map((b) => b.id)).toEqual(['a']);
+  });
+});
+
+describe('setWatermark', () => {
+  it('filigranı değiştirir ama kutu geçmişini kirletmez', () => {
+    const state = run(createEditorState(), {
+      type: 'setWatermark',
+      watermark: { kind: 'preset', preset: 'real-estate' },
+    });
+    expect(state.present.watermark).toEqual({ kind: 'preset', preset: 'real-estate' });
+    expect(state.past).toHaveLength(0);
+    expect(canUndo(state)).toBe(false);
+  });
+
+  it('aynı filigran (none) aynı nesneyi döndürür', () => {
     const state = createEditorState();
     expect(editorReducer(state, { type: 'setWatermark', watermark: { kind: 'none' } })).toBe(state);
   });
 
-  it('aynı hazır filigran geçmiş oluşturmaz, farklısı oluşturur', () => {
-    const state = createEditorState({ kind: 'preset', preset: 'hotel' });
-    expect(editorReducer(state, { type: 'setWatermark', watermark: { kind: 'preset', preset: 'hotel' } })).toBe(state);
-    const changed = editorReducer(state, { type: 'setWatermark', watermark: { kind: 'preset', preset: 'car-rental' } });
+  it('aynı hazır filigran aynı nesneyi döndürür, farklısı günceller', () => {
+    const state = createEditorState({ kind: 'preset', preset: 'real-estate' });
+    expect(
+      editorReducer(state, { type: 'setWatermark', watermark: { kind: 'preset', preset: 'real-estate' } })
+    ).toBe(state);
+    const changed = editorReducer(state, {
+      type: 'setWatermark',
+      watermark: { kind: 'preset', preset: 'car-rental' },
+    });
     expect(changed).not.toBe(state);
-    expect(changed.past).toHaveLength(1);
+    expect(changed.present.watermark).toEqual({ kind: 'preset', preset: 'car-rental' });
+    expect(changed.past).toHaveLength(0);
   });
 
-  it('aynı özel metin geçmiş oluşturmaz, farklısı oluşturur', () => {
+  it('aynı özel metin aynı nesneyi döndürür, farklısı günceller', () => {
     const state = createEditorState({ kind: 'custom', text: 'Ali' });
     expect(editorReducer(state, { type: 'setWatermark', watermark: { kind: 'custom', text: 'Ali' } })).toBe(state);
     const changed = editorReducer(state, { type: 'setWatermark', watermark: { kind: 'custom', text: 'Veli' } });
     expect(changed.present.watermark).toEqual({ kind: 'custom', text: 'Veli' });
-    expect(changed.past).toHaveLength(1);
-  });
-
-  it('farklı türler arasında geçiş geçmişe yazılır', () => {
-    const state = createEditorState({ kind: 'custom', text: 'Ali' });
-    const changed = editorReducer(state, { type: 'setWatermark', watermark: { kind: 'none' } });
-    expect(changed.present.watermark).toEqual({ kind: 'none' });
-    expect(changed.past).toHaveLength(1);
+    expect(changed.past).toHaveLength(0);
   });
 });
 
@@ -137,29 +167,19 @@ describe('undo', () => {
     expect(state.past).toHaveLength(1);
   });
 
-  it('setWatermark sonrası önceki filigranı geri getirir', () => {
-    const state = run(
-      createEditorState(),
-      { type: 'setWatermark', watermark: { kind: 'custom', text: 'X' } },
-      { type: 'undo' },
-    );
-    expect(state.present.watermark).toEqual({ kind: 'none' });
-    expect(canUndo(state)).toBe(false);
-  });
-
-  it('art arda birkaç kez geri alır', () => {
+  it('undo mevcut filigranı korur, yalnızca kutuyu geri alır', () => {
     const state = run(
       createEditorState(),
       { type: 'addBox', id: 'a', rect },
       { type: 'setWatermark', watermark: { kind: 'preset', preset: 'verification' } },
       { type: 'addBox', id: 'b', rect },
       { type: 'undo' },
-      { type: 'undo' },
     );
     expect(state.present.boxes.map((b) => b.id)).toEqual(['a']);
-    expect(state.present.watermark).toEqual({ kind: 'none' });
+    expect(state.present.watermark).toEqual({ kind: 'preset', preset: 'verification' });
     const empty = run(state, { type: 'undo' });
     expect(empty.present.boxes).toEqual([]);
+    expect(empty.present.watermark).toEqual({ kind: 'preset', preset: 'verification' });
     expect(canUndo(empty)).toBe(false);
   });
 
@@ -201,7 +221,7 @@ describe('reset', () => {
     const state = run(
       createEditorState(),
       { type: 'addBox', id: 'a', rect },
-      { type: 'setWatermark', watermark: { kind: 'preset', preset: 'hotel' } },
+      { type: 'setWatermark', watermark: { kind: 'preset', preset: 'real-estate' } },
       { type: 'reset' },
     );
     expect(state).toEqual(createEditorState());
@@ -224,7 +244,8 @@ describe('değişmezlik', () => {
     expect(start.past).toHaveLength(1);
     expect(afterBox.present.boxes).toHaveLength(2);
     expect(afterWatermark.present.watermark).toEqual({ kind: 'custom', text: 'Z' });
-    expect(afterUndo.present.watermark).toEqual({ kind: 'none' });
+    expect(afterUndo.present.boxes).toHaveLength(1);
+    expect(afterUndo.present.watermark).toEqual({ kind: 'custom', text: 'Z' });
     expect(afterReset.past).toEqual([]);
     expect(afterBox.present.boxes).not.toBe(start.present.boxes);
   });

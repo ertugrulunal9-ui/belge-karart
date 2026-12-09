@@ -8,7 +8,7 @@
  */
 
 /** Belgenin uygulamaya giriş yolu. */
-export type DocumentSource = 'camera' | 'gallery' | 'share-intent';
+export type DocumentSource = 'camera' | 'gallery' | 'pdf-picker' | 'share-intent';
 
 /** Piksel cinsinden boyut. */
 export interface PixelSize {
@@ -31,7 +31,7 @@ export interface RedactionBox {
 }
 
 /** Hazır filigran bağlamları (etiketler arayüzde Türkçe gösterilir). */
-export type WatermarkPreset = 'car-rental' | 'hotel' | 'payment-proof' | 'verification';
+export type WatermarkPreset = 'real-estate' | 'car-rental' | 'payment-proof' | 'verification';
 
 export type Watermark =
   | { kind: 'none' }

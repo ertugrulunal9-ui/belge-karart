@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   computeContainLayout,
+  findBoxAtPoint,
   pixelRectToScreenRect,
   pixelToScreen,
   rectFromPoints,
@@ -162,5 +163,28 @@ describe('pixelRectToScreenRect', () => {
     expect(rect.y).toBeCloseTo(185, 9);
     expect(rect.width).toBeCloseTo(360, 9);
     expect(rect.height).toBeCloseTo(270, 9);
+  });
+});
+
+describe('findBoxAtPoint', () => {
+  // landscape scale = 0.09, offsetY = 185.
+  // Box1 pixel: (1000, 1000, 500, 500) -> screen: (90, 275, 45, 45)
+  // Box2 pixel: (1200, 1200, 500, 500) -> screen: (108, 293, 45, 45)
+  const boxes = [
+    { id: 'k1', rect: { x: 1000, y: 1000, width: 500, height: 500 } },
+    { id: 'k2', rect: { x: 1200, y: 1200, width: 500, height: 500 } },
+  ];
+
+  it('kutu içindeki doğrudan dokunuşu bulur', () => {
+    expect(findBoxAtPoint({ x: 95, y: 280 }, boxes, landscape)?.id).toBe('k1');
+  });
+
+  it('12 dp tolerans içindeki kenar dokunuşunu bulur, dışında null döner', () => {
+    expect(findBoxAtPoint({ x: 80, y: 280 }, boxes, landscape, 12)?.id).toBe('k1');
+    expect(findBoxAtPoint({ x: 75, y: 280 }, boxes, landscape, 12)).toBeNull();
+  });
+
+  it('üst üste binen kutularda en son çizileni (en üsttekini) seçer', () => {
+    expect(findBoxAtPoint({ x: 120, y: 300 }, boxes, landscape)?.id).toBe('k2');
   });
 });

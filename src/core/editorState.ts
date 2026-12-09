@@ -14,6 +14,7 @@ export interface EditorState {
 
 export type EditorAction =
   | { type: 'addBox'; id: string; rect: PixelRect }
+  | { type: 'removeBox'; id: string }
   | { type: 'setWatermark'; watermark: Watermark }
   | { type: 'undo' }
   | { type: 'reset' };
@@ -63,17 +64,27 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         past: pushHistory(state.past, state.present),
       };
     }
+    case 'removeBox': {
+      const nextBoxes = state.present.boxes.filter((b) => b.id !== action.id);
+      if (nextBoxes.length === state.present.boxes.length) return state;
+      return {
+        present: { ...state.present, boxes: nextBoxes },
+        past: pushHistory(state.past, state.present),
+      };
+    }
     case 'setWatermark': {
       if (watermarksEqual(state.present.watermark, action.watermark)) return state;
+      // Filigran tek tıkla değişir; kutu geçmişini kirletmez.
       return {
+        ...state,
         present: { ...state.present, watermark: { ...action.watermark } },
-        past: pushHistory(state.past, state.present),
       };
     }
     case 'undo': {
       if (state.past.length === 0) return state;
+      const previous = state.past[state.past.length - 1];
       return {
-        present: state.past[state.past.length - 1],
+        present: { boxes: previous.boxes, watermark: state.present.watermark },
         past: state.past.slice(0, -1),
       };
     }

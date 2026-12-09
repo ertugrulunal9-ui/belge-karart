@@ -11,7 +11,7 @@
  * (sol/üst aşağı, sağ/alt yukarı). Kutu kenarında yarım kalan piksel satırı
  * da karartılır; yuvarlama yüzünden açıkta piksel kalmaz.
  */
-import type { PixelRect, PixelSize } from '../types/document';
+import type { PixelRect, PixelSize, RedactionBox } from '../types/document';
 
 export interface ScreenPoint {
   x: number;
@@ -139,4 +139,29 @@ export function pixelRectToScreenRect(rect: PixelRect, layout: ContainLayout): S
     width: rect.width * layout.scale,
     height: rect.height * layout.scale,
   };
+}
+
+/**
+ * Ekrandaki (dp) dokunuş noktasının altında kalan en üstteki karartma kutusunu döndürür.
+ * Parmakla küçük kutular da seçilebilsin diye `hitSlopDp` toleransı eklenir.
+ */
+export function findBoxAtPoint(
+  point: ScreenPoint,
+  boxes: readonly RedactionBox[],
+  layout: ContainLayout,
+  hitSlopDp: number = 12
+): RedactionBox | null {
+  for (let i = boxes.length - 1; i >= 0; i -= 1) {
+    const box = boxes[i];
+    const sr = pixelRectToScreenRect(box.rect, layout);
+    if (
+      point.x >= sr.x - hitSlopDp &&
+      point.x <= sr.x + sr.width + hitSlopDp &&
+      point.y >= sr.y - hitSlopDp &&
+      point.y <= sr.y + sr.height + hitSlopDp
+    ) {
+      return box;
+    }
+  }
+  return null;
 }

@@ -1,24 +1,22 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-/** Kırmızı çizgi 5: her dokunma alanı en az 56 dp. */
-export const MIN_TOUCH = 56;
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { BORDER, COLORS, MIN_TOUCH, RADIUS, SPACE, TYPOGRAPHY } from './theme';
 
-export const COLORS = {
-  background: '#F4F4F2',
-  surface: '#FFFFFF',
-  text: '#111111',
-  muted: '#55575C',
-  primary: '#111111',
-  onPrimary: '#FFFFFF',
-  border: '#C9CAC6',
-} as const;
+export { COLORS, MIN_TOUCH };
+
+export type ActionButtonVariant = 'primary' | 'trust' | 'secondary' | 'danger' | 'toolbar';
 
 interface ActionButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: ActionButtonVariant;
+  icon?: IconName;
+  loading?: boolean;
   disabled?: boolean;
+  accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -26,25 +24,83 @@ export function ActionButton({
   label,
   onPress,
   variant = 'primary',
+  icon,
+  loading = false,
   disabled = false,
+  accessibilityHint,
   style,
 }: ActionButtonProps) {
-  const primary = variant === 'primary';
+  const isDisabled = disabled || loading;
+
+  const textColor =
+    variant === 'primary'
+      ? COLORS.inkOnPrimary
+      : variant === 'trust'
+        ? COLORS.inkOnTrust
+        : variant === 'danger'
+          ? COLORS.inkOnPrimary
+          : COLORS.inkPrimary;
+
+  if (variant === 'toolbar') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
+        disabled={isDisabled}
+        onPress={onPress}
+        style={({ pressed }) => [styles.toolbarHitbox, pressed && !isDisabled && styles.pressedScale, style]}
+      >
+        {({ pressed }) => (
+          <View
+            style={[
+              styles.toolbarPill,
+              pressed && !isDisabled && styles.secondaryPressed,
+              isDisabled && styles.disabled,
+            ]}
+          >
+            {icon && <Icon name={icon} size={17} color={textColor} />}
+            <Text style={[styles.toolbarLabel, { color: textColor }]} numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        primary ? styles.primary : styles.secondary,
-        (pressed || disabled) && styles.dimmed,
+        variant === 'primary' && styles.primary,
+        variant === 'trust' && styles.trust,
+        variant === 'secondary' && styles.secondary,
+        variant === 'danger' && styles.danger,
+        pressed && !isDisabled && variant === 'primary' && styles.primaryPressed,
+        pressed && !isDisabled && variant === 'trust' && styles.trustPressed,
+        pressed && !isDisabled && variant === 'secondary' && styles.secondaryPressed,
+        pressed && !isDisabled && variant === 'danger' && styles.dangerPressed,
+        pressed && !isDisabled && styles.pressedScale,
+        isDisabled && styles.disabled,
         style,
       ]}
     >
-      <Text style={[styles.label, primary ? styles.primaryLabel : styles.secondaryLabel]}>{label}</Text>
+      {loading ? (
+        <ActivityIndicator size="small" color={textColor} />
+      ) : (
+        icon && <Icon name={icon} size={19} color={textColor} />
+      )}
+      <Text style={[styles.label, { color: textColor }]} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -53,30 +109,67 @@ const styles = StyleSheet.create({
   base: {
     minHeight: MIN_TOUCH,
     minWidth: MIN_TOUCH,
-    paddingHorizontal: 20,
-    borderRadius: 12,
+    paddingHorizontal: SPACE.xl,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: SPACE.sm,
   },
   primary: {
     backgroundColor: COLORS.primary,
   },
-  secondary: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  primaryPressed: {
+    backgroundColor: COLORS.primaryPressed,
   },
-  dimmed: {
-    opacity: 0.5,
+  trust: {
+    backgroundColor: COLORS.accentTrust,
+  },
+  trustPressed: {
+    backgroundColor: COLORS.accentTrustPressed,
+  },
+  secondary: {
+    backgroundColor: COLORS.bgSurface,
+    borderWidth: BORDER.hairline,
+    borderColor: COLORS.borderDefault,
+  },
+  secondaryPressed: {
+    backgroundColor: COLORS.bgSurfaceSubtle,
+  },
+  danger: {
+    backgroundColor: COLORS.danger,
+  },
+  dangerPressed: {
+    backgroundColor: COLORS.dangerPressed,
+  },
+  pressedScale: {
+    transform: [{ scale: 0.985 }],
+  },
+  disabled: {
+    opacity: 0.38,
   },
   label: {
-    fontSize: 17,
+    ...TYPOGRAPHY.cta,
+  },
+  toolbarHitbox: {
+    minHeight: MIN_TOUCH,
+    minWidth: MIN_TOUCH,
+    justifyContent: 'center',
+  },
+  toolbarPill: {
+    height: 40,
+    paddingHorizontal: SPACE.md,
+    borderRadius: 10,
+    borderWidth: BORDER.hairline,
+    borderColor: COLORS.borderSubtle,
+    backgroundColor: COLORS.bgSurface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  toolbarLabel: {
+    ...TYPOGRAPHY.chip,
     fontWeight: '600',
-  },
-  primaryLabel: {
-    color: COLORS.onPrimary,
-  },
-  secondaryLabel: {
-    color: COLORS.text,
   },
 });

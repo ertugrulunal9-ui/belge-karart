@@ -1,10 +1,10 @@
 <!-- Taslaktır, hukuki tavsiye değildir; yayından önce gözden geçirilmeli. -->
 
-# Belge Temizleyici — Gizlilik Politikası ve KVKK Aydınlatma Metni
+# Belge Karart — Gizlilik Politikası ve KVKK Aydınlatma Metni
 
-Yürürlük tarihi: 4 Aralık 2026
+Yürürlük tarihi: 6 Aralık 2026
 
-Belge Temizleyici, ehliyet, kart, dekont gibi görsellerdeki hassas alanları karartıp filigran ekleyerek paylaşmanızı sağlayan bir Android uygulamasıdır. Uygulama tamamen çevrimdışı çalışır.
+Belge Karart, ehliyet, kart, dekont gibi görsellerdeki hassas alanları karartıp filigran ekleyerek paylaşmanızı sağlayan bir Android uygulamasıdır. Uygulama tamamen çevrimdışı çalışır.
 
 Kısaca: Fotoğraflarınız, siz "Temizle ve Gönder" ile seçtiğiniz bir uygulamaya göndermedikçe telefonunuzdan çıkmaz. Geliştiriciye hiçbir veri ulaşmaz.
 
@@ -47,7 +47,7 @@ Galeri izni istenmez. Galeriden seçim, Android'in sistem fotoğraf seçicisiyle
 
 ## Dışarıya paylaşım
 
-"Temizle ve Gönder" düğmesine bastığınızda Android'in sistem paylaşım penceresi açılır. Görsel, sizin seçtiğiniz uygulamaya (ör. bir mesajlaşma uygulaması veya e-posta) gönderilir. Bu aşamadan sonra verinin işlenmesi, seçtiğiniz uygulamanın kendi gizlilik politikasına tabidir. Bu uygulamaların politikalarından Belge Temizleyici sorumlu değildir. Neyi, kime göndereceğinize siz karar verirsiniz.
+"Temizle ve Gönder" düğmesine bastığınızda Android'in sistem paylaşım penceresi açılır. Görsel, sizin seçtiğiniz uygulamaya (ör. bir mesajlaşma uygulaması veya e-posta) gönderilir. Bu aşamadan sonra verinin işlenmesi, seçtiğiniz uygulamanın kendi gizlilik politikasına tabidir. Bu uygulamaların politikalarından Belge Karart sorumlu değildir. Neyi, kime göndereceğinize siz karar verirsiniz.
 
 ## KVKK kapsamındaki durumunuz
 

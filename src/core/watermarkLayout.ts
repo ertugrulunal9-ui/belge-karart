@@ -12,16 +12,20 @@
 import type { PixelSize, Watermark, WatermarkPreset } from '../types/document';
 
 export const WATERMARK_PRESET_LABELS: Readonly<Record<WatermarkPreset, string>> = {
+  'real-estate': 'Kira / Emlak',
   'car-rental': 'Araç Kiralama',
-  hotel: 'Otel',
   'payment-proof': 'Ödeme Kanıtı',
   verification: 'Doğrulama',
 };
 
 export const CUSTOM_TEXT_MAX_LENGTH = 40;
 export const WATERMARK_ANGLE_DEG = -30;
-/** ARGB: %45 opak orta gri; açık ve koyu zeminde okunur. */
-export const WATERMARK_COLOR_ARGB = 0x73808080;
+/** ARGB: %32 karbon siyah dolgu; açık belgelerde net, metni boğmayan mühür baskısı. */
+export const WATERMARK_FILL_ARGB = 0x52141517;
+/** ARGB: %42 beyaz ters kontur; koyu mod dekont ve gri hologramda okunurluk sağlar. */
+export const WATERMARK_STROKE_ARGB = 0x6bffffff;
+/** Geriye dönük uyumluluk için ana filigran dolgu rengi. */
+export const WATERMARK_COLOR_ARGB = WATERMARK_FILL_ARGB;
 
 export interface WatermarkOrigin {
   x: number;
@@ -74,10 +78,10 @@ export function buildWatermarkText(watermark: Watermark, date: Date): string | n
   }
 }
 
-/** Yazı boyutu (ham piksel): kısa kenarın %4,5'i, 12–160 aralığında. */
+/** Yazı boyutu (ham piksel): kısa kenarın %4'ü, 12–144 aralığında. */
 export function watermarkFontSize(image: PixelSize): number {
-  const size = Math.min(image.width, image.height) * 0.045;
-  return Math.round(Math.min(Math.max(size, 12), 160));
+  const size = Math.min(image.width, image.height) * 0.04;
+  return Math.round(Math.min(Math.max(size, 12), 144));
 }
 
 function assertPositive(value: number, label: string): void {
@@ -102,8 +106,8 @@ export function computeWatermarkLayout(
   assertPositive(textWidth, 'Metin genişliği');
 
   const half = Math.hypot(image.width, image.height) / 2;
-  const rowStep = fontSize * 4;
-  const colStep = textWidth + fontSize * 3;
+  const rowStep = fontSize * 4.4;
+  const colStep = textWidth + fontSize * 3.4;
   const rowCount = Math.ceil(half / rowStep) + 1;
   const colCount = Math.ceil(half / colStep) + 1;
 

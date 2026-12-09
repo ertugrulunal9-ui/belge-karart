@@ -15,8 +15,8 @@ const DATE = new Date(2026, 11, 2, 9, 30);
 describe('etiketler ve metin', () => {
   it('hazır etiketler arayüz kurallarındaki Türkçe metinlerle aynı', () => {
     expect(Object.values(WATERMARK_PRESET_LABELS)).toEqual([
+      'Kira / Emlak',
       'Araç Kiralama',
-      'Otel',
       'Ödeme Kanıtı',
       'Doğrulama',
     ]);
@@ -57,10 +57,10 @@ describe('etiketler ve metin', () => {
 
 describe('watermarkFontSize', () => {
   it.each([
-    [{ width: 4000, height: 3000 }, 135],
-    [{ width: 1080, height: 1920 }, 49],
+    [{ width: 4000, height: 3000 }, 120],
+    [{ width: 1080, height: 1920 }, 43],
     [{ width: 200, height: 100 }, 12],
-    [{ width: 8000, height: 8000 }, 160],
+    [{ width: 8000, height: 8000 }, 144],
   ])('%o → %d', (image, expected) => {
     expect(watermarkFontSize(image)).toBe(expected);
   });

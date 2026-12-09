@@ -229,7 +229,7 @@ describe('gizli içerik sızmaz', () => {
   });
 
   it('filigranlıyken de bayt bayt aynı JPEG verir', () => {
-    const watermark = { text: 'Otel için · 02.12.2026', font: testFont() };
+    const watermark = { text: 'Kira / Emlak için · 02.12.2026', font: testFont() };
     const a = png(makePatternImage(secretA));
     const b = png(makePatternImage(secretB));
     expect(equalBytes(redactToJpeg(a, [BOX], watermark), redactToJpeg(b, [BOX], watermark))).toBe(true);
@@ -288,9 +288,32 @@ describe('filigran', () => {
     }
   });
 
+  it('koyu zemin üzerinde de çift kontrastlı filigran görünür kalır, kutu siyah kalır', () => {
+    const surface = Skia.Surface.Make(W, H)!;
+    surface.getCanvas().clear(Skia.Color(0xff121212));
+    const darkSource = surface.makeImageSnapshot();
+    const box = { x: 40, y: 40, width: 60, height: 40 };
+    const watermark = { text: 'Ödeme Kanıtı için · 06.12.2026', font: testFont() };
+    const after = pixels(renderRedacted(darkSource, [box], watermark));
+
+    let litPixels = 0;
+    for (let y = 0; y < H; y += 1) {
+      for (let x = 0; x < W; x += 1) {
+        if (inside(box, x, y)) {
+          expect(pixelAt(after, W, x, y)).toEqual(BLACK);
+        } else if (pixelAt(after, W, x, y)[0] > 0x12 + 15) {
+          litPixels += 1;
+        }
+      }
+    }
+    expect(litPixels).toBeGreaterThan(80);
+    darkSource?.dispose?.();
+    surface?.dispose?.();
+  });
+
   it('metni çizemeyen yazı tipinde hata verir', () => {
     const emptyFont = Skia.Font(undefined, 12);
-    expect(() => renderRedacted(whiteImage(), [], { text: 'Otel için', font: emptyFont })).toThrow(
+    expect(() => renderRedacted(whiteImage(), [], { text: 'Kira için', font: emptyFont })).toThrow(
       RedactionError
     );
   });
@@ -308,7 +331,7 @@ describe('exportRedactedDocument', () => {
       loadedAt: 0,
     },
     boxes: [{ id: 'k1', rect: BOX }],
-    watermark: { kind: 'preset', preset: 'hotel' },
+    watermark: { kind: 'preset', preset: 'real-estate' },
     ...overrides,
   });
 

@@ -41,10 +41,10 @@ Koddan dayanak: kamera izni `src/screens/CameraScreen.tsx` (`useCameraPermission
 
 ## 4. Kullanıcının karar vermesi / doğrulaması gereken maddeler
 
-1. ~~Gizlilik metninin yayın yeri~~ Karar verildi (2026-12-04): GitHub Pages, `https://ertugrulunal9-ui.github.io/gizlilik/belge-temizleyici/` (depo `ertugrulunal9-ui/gizlilik`, herkese açık, giriş istemez). Play Console'a bu adres girilir.
-2. ~~Metindeki yer tutucular~~ Dolduruldu (2026-12-04): Ertuğrul Ünal, `ertugrul@oyunfirsat.com` (Tonu ile aynı), yürürlük 4 Aralık 2026.
+1. ~~Gizlilik metninin yayın yeri~~ Karar verildi (2026-12-06): GitHub Pages, `https://ertugrulunal9-ui.github.io/gizlilik/belge-karart/` (depo `ertugrulunal9-ui/gizlilik`, herkese açık, giriş istemez). Play Console'a bu adres girilir.
+2. ~~Metindeki yer tutucular~~ Dolduruldu (2026-12-04): Ertuğrul Ünal, `ertugrul@oyunfirsat.com` (Tonu ile aynı), yürürlük 6 Aralık 2026.
 3. Geliştirici hesabı türü (bireysel/kurumsal) ve KVKK açısından veri sorumlusu kimliği. Kullanıcı doğrulamalı; hukukçuya sorulmalı.
-4. ~~Kesin paket adı~~ Karar verildi (2026-12-04): `dev.ertugrul.belgetemizleyici` (`app.config.ts`). Yayından sonra değiştirilemez.
+4. ~~Kesin paket adı~~ Karar verildi (2026-12-06): `dev.ertugrul.belgekarart` (`app.config.ts`). Yayından sonra değiştirilemez.
 5. ~~Yayın imza anahtarı~~ Üretildi (2026-12-04): yükleme anahtarı `CN=Belge Temizleyici, C=TR`, imzalı AAB derlendi (AGENTS.md Güncel durum). Play App Signing'i kabul etmek kullanıcıda.
 6. Hedef kitle ve çocuk politikası beyanı (bkz. bölüm 2).
 7. Veri güvenliği formundaki "paylaşılan veri" yanıtı: Sistem paylaşım penceresinin Play tarafından "paylaşım" sayılıp sayılmayacağı. Kullanıcı doğrulamalı.
