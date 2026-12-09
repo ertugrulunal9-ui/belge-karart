@@ -4,7 +4,9 @@ Kimlik, ehliyet, kredi kartı, banka dekontu ve PDF belgelerindeki hassas bilgil
 
 - **Paket adı:** `dev.ertugrul.belgekarart`
 - **Gizlilik Politikası:** https://ertugrulunal9-ui.github.io/gizlilik/belge-karart/
-- **Lisans:** MIT ([LICENSE](LICENSE))
+- **Lisans:** GNU GPLv3 ([LICENSE](LICENSE))
+
+> **Marka notu:** Kaynak kod GNU GPLv3 lisanslıdır; **Belge Karart** adı ve uygulama ikonu geliştiriciye (Ertuğrul Ünal) aittir ve izinsiz marka/taklit amaçlı kullanılamaz.
 
 ---
 

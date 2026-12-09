@@ -1,6 +1,7 @@
 {
   "name": "belge-karart",
   "version": "1.0.0",
+  "license": "GPL-3.0-only",
   "main": "index.ts",
   "dependencies": {
     "@shopify/react-native-skia": "2.14.0",
