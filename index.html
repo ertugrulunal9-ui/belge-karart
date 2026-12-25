@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Kimlik ve dekont fotoğrafında bilgi karartma | Belge Karart</title>
+<meta name="description" content="Kimlik, ehliyet ya da dekont fotoğrafındaki numarayı dokunarak kalıcı kapatın, üstüne kime verdiğinizi yazın. Ücretsiz, üyeliksiz; fotoğraf cihazınızdan çıkmaz.">
+<link rel="canonical" href="https://ertugrulunal9-ui.github.io/belge-karart/">
+<meta name="theme-color" content="#0e513d">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Kimlik ve dekont fotoğrafında bilgi karartma | Belge Karart">
+<meta property="og:description" content="Kimlik, ehliyet ya da dekont fotoğrafındaki numarayı dokunarak kalıcı kapatın, üstüne kime verdiğinizi yazın. Ücretsiz, üyeliksiz; fotoğraf cihazınızdan çıkmaz.">
+<meta property="og:url" content="https://ertugrulunal9-ui.github.io/belge-karart/">
+<meta property="og:image" content="https://ertugrulunal9-ui.github.io/belge-karart/ikon-512.png">
+<link rel="icon" href="ikon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="ikon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil-08aa843f92.css">
+<script type="module" src="belge-karart-e7f48bd37f.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Belge Karart","url":"https://ertugrulunal9-ui.github.io/belge-karart/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"JavaScript","inLanguage":"tr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"description":"Kimlik, ehliyet ve dekont fotoğraflarındaki bilgileri tarayıcı içinde kalıcı olarak karartır ve filigran ekler."}</script>
+</head>
+<body>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+<header class="tepe"><a class="marka" href="./">Belge Karart</a><nav aria-label="Rehberler"><a href="rehber/kimlik-fotografi-gonderirken.html">Ne kapatılmalı?</a><a href="rehber/kimlik-fotografimi-gonderdim.html">Gönderdim, ne yapayım?</a></nav></header>
+<main id="icerik">
+<section class="giris">
+  <div class="giris-metin">
+    <h1>Belgeyi göndermeden önce numarayı kapatın</h1>
+    <p>Kimlik, ehliyet ya da dekont fotoğrafını açın, gizlemek istediğiniz yere dokunun. Kapattığınız yer dosyadan silinir, fotoğraf cihazınızdan çıkmaz.</p>
+    <button type="button" class="dugme ana" data-belge-ac>Fotoğraf seç</button>
+    <p class="kucuk">Ücretsiz, üyelik yok. Bilgisayarda sürükleyip bırakabilir ya da yapıştırabilirsiniz.</p>
+  </div>
+  <div class="ornek" id="ornek">
+    <div class="ornek-kart">
+      <canvas id="ornek-gorunum" width="1200" height="760" role="img" aria-label="Uydurma bir üyelik kartı örneği"></canvas>
+      <div id="ornek-alanlar"></div>
+    </div>
+    <div class="ornek-alt">
+      <p id="ornek-ipucu" role="status">Kart uydurma, karartma gerçek. Kimlik numarasına dokunun.</p>
+      <button type="button" class="duz" id="ornek-sifirla" hidden>Baştan başla</button>
+    </div>
+  </div>
+</section>
+
+<section class="bolum">
+  <h2>Hangi belgede nereyi kapatmalı?</h2>
+  <p>Önce karşı tarafa neyin gerektiğini sorun. Gerekmeyen her şeyi kapatın.</p>
+  <div class="tablo">
+    <table>
+      <thead><tr><th scope="col">Belge</th><th scope="col">Kapatın</th><th scope="col">Gözden kaçan yer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Kimlik kartı</th><td>T.C. kimlik no, seri no, imza, anne ve baba adı</td><td>6 haneli CAN kodu, arka yüzdeki barkod ve çizgili (&lt;&lt;&lt;) satırlar. O satırlarda kimlik bilgileri yeniden yazar.</td></tr>
+        <tr><th scope="row">Ehliyet</th><td>T.C. kimlik no, belge no, imza</td><td>Varsa barkod ve karekod</td></tr>
+        <tr><th scope="row">Dekont</th><td>Kendi IBAN’ınız, bakiye, adres, müşteri no</td><td>Karekod. Aynı bilgileri taşıyabilir.</td></tr>
+        <tr><th scope="row">Banka kartı</th><td>Göndermeyin. Para almak için IBAN yeter.</td><td>Arka yüzdeki güvenlik kodu</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="uyari-notu"><strong>Numarayı baştan sona kapatın.</strong> T.C. kimlik no, IBAN ve kart numarasında kontrol haneleri vardır. Bir iki rakamı kapatmak yetmez, eksik rakam hesaplanabilir.</p>
+</section>
+
+<section class="bolum iki">
+  <div>
+    <h2>Fotoğrafınız nerede kalıyor?</h2>
+    <p>Bu sayfada, cihazınızın belleğinde. Karartmayı tarayıcınız yapar; belgenin gönderildiği bir sunucu yok. Sayfanın güvenlik kuralı da arka planda veri göndermeyi kısıtlar.</p>
+    <p>Kendiniz deneyin: sayfa açıldıktan sonra interneti kapatın ve bir fotoğraf karartın. Çalışmaya devam eder.</p>
+  </div>
+  <div>
+    <h2>Karartma geri açılabilir mi?</h2>
+    <p>Hayır. Bulanıklaştırma ya da yarı saydam kalem kullanılmaz. Kutunun altındaki görüntü siyahla değiştirilir ve dosya baştan oluşturulur. Dosya size verilmeden önce yeniden açılıp kutuların içine bakılır.</p>
+    <p>Çekim yeri ve telefon modeli gibi gizli bilgiler de silinir.</p>
+  </div>
+</section>
+
+<section class="bolum">
+  <h2>Bilmeniz gerekenler</h2>
+  <dl class="sorular">
+    <dt>Filigran belgemi korur mu?</dt>
+    <dd>Caydırır, engellemez. “Ahmet Bey’e kira için, 25.12.2026” yazan bir kopyayı başka yerde kullanmak zorlaşır, ama altındaki bilgi okunur. Görünmemesi gereken yeri siyah kutuyla kapatın.</dd>
+    <dt>Çerçeveler her yazıyı bulur mu?</dt>
+    <dd>Hayır. Çerçeveler öneridir; sayfa yazıyı okumaz, yalnız yerini arar ve kaçırabilir. Çerçeve çıkmayan yeri parmağınızla sürükleyerek kapatın, göndermeden önce sonuca bir kez daha bakın.</dd>
+    <dt>Karartılmış belge kabul edilir mi?</dt>
+    <dd>Bu, isteyene bağlı. Banka ve resmî kurumlar çoğu zaman belgenin tamamını görmek ister. Onlara belgeyi kendi uygulamalarından ya da şubelerinden verin.</dd>
+    <dt>PDF açabiliyor mu?</dt>
+    <dd>Şimdilik hayır. PDF’in ekran görüntüsünü alıp onu seçin.</dd>
+  </dl>
+</section>
+
+<section class="bolum">
+  <h2>Rehberler</h2>
+  <ul class="rehberler">
+    <li><a href="rehber/kimlik-fotografi-gonderirken.html">Alıcı, satıcı ya da işveren kimlik fotoğrafı isterse</a><span>Ne zaman vermemeli, verirken nereyi kapatmalı</span></li>
+    <li><a href="rehber/kimlik-fotografimi-gonderdim.html">Kimlik fotoğrafımı gönderdim, ne yapmalıyım?</a><span>Adınıza açılan hatları ve kredi başvurularını kontrol etmek</span></li>
+    <li><a href="rehber/otel-kimlik-fotokopisi.html">Otel kimlik fotokopisi alabilir mi?</a><span>KVKK’nın 2025 tarihli kararı neyi değiştirdi</span></li>
+  </ul>
+</section>
+
+<input type="file" id="secici" accept="image/*" hidden>
+<div id="bildirim" role="alert" hidden></div>
+
+<dialog id="duzenleyici" aria-label="Belge düzenleyici">
+  <div class="cubuk ust">
+    <button type="button" class="arac" id="kapat">Kapat</button>
+    <p id="durum" role="status"></p>
+    <button type="button" class="arac" id="kutuyu-kaldir" hidden>Kutuyu kaldır</button>
+    <button type="button" class="arac" id="geri-al" disabled>Geri Al</button>
+  </div>
+  <div id="sahne">
+    <canvas id="gorunum" aria-hidden="true"></canvas>
+    <div id="alanlar"></div>
+    <div id="taslak" hidden></div>
+  </div>
+  <div class="cubuk alt">
+    <form id="filigranlar">
+      <fieldset>
+        <legend>Üstüne yazılsın</legend>
+        <label><input type="radio" name="filigran" value="yok" checked><span>Filigran Yok</span></label>
+        <label><input type="radio" name="filigran" value="ozel"><span>+ Özel</span></label>
+        <label><input type="radio" name="filigran" value="real-estate"><span>Kira / Emlak</span></label>
+        <label><input type="radio" name="filigran" value="payment-proof"><span>Ödeme Kanıtı</span></label>
+        <label><input type="radio" name="filigran" value="verification"><span>Doğrulama</span></label>
+        <label><input type="radio" name="filigran" value="car-rental"><span>Araç Kiralama</span></label>
+      </fieldset>
+      <div id="ozel-satiri" hidden>
+        <label for="ozel-yazi">Kime, ne için veriyorsunuz?</label>
+        <input type="text" id="ozel-yazi" maxlength="40" autocomplete="off" placeholder="Ahmet Bey’e telefon satışı için">
+      </div>
+    </form>
+    <button type="button" class="dugme ana" id="temizle">Temizle ve Gönder</button>
+  </div>
+  <div id="sonuc" hidden>
+    <div class="sonuc-gorsel"><img id="sonuc-gorseli" alt="Karartılmış belgenin son hali"></div>
+    <div class="sonuc-metin">
+      <h2>Karşı taraf bu görüntüyü alacak</h2>
+      <p>Numaralar baştan sona kapandı mı? Göndermeden önce bir kez daha bakın.</p>
+      <p id="indirme-notu" role="status" hidden>Dosya inmediyse bu sayfayı Chrome ya da Safari’de açıp yeniden deneyin.</p>
+      <div class="sonuc-dugmeler">
+        <button type="button" class="dugme ana" id="gonder">Gönder</button>
+        <a class="dugme" id="indir">İndir</a>
+        <button type="button" class="dugme" id="duzenlemeye-don">Düzenlemeye dön</button>
+        <button type="button" class="dugme" id="bitir">Bitir ve sil</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="uyari" class="soru" aria-labelledby="uyari-baslik">
+  <h2 id="uyari-baslik">Hiçbir alan karartılmadı</h2>
+  <p id="uyari-metni"></p>
+  <button type="button" class="dugme ana" id="uyari-don">Karartmaya dön</button>
+  <button type="button" class="dugme" id="uyari-devam">Karartmadan hazırla</button>
+</dialog>
+
+<dialog id="cikis" class="soru" aria-labelledby="cikis-baslik">
+  <h2 id="cikis-baslik">Belge kapatılsın mı?</h2>
+  <p>Koyduğunuz kutular ve filigran silinir. Asıl fotoğrafınıza dokunulmaz.</p>
+  <button type="button" class="dugme ana" id="cikis-don">Düzenlemeye dön</button>
+  <button type="button" class="dugme" id="cikis-kapat">Kapat ve sil</button>
+</dialog>
+
+</main>
+<footer class="dip"><p>Belge Karart, ücretsiz ve reklamsızdır. <a href="https://github.com/ertugrulunal9-ui/belge-karart">Android uygulamasının kaynak kodu açıktır.</a></p><p><a href="gizlilik.html">Gizlilik</a> <a href="mailto:ertugrul@oyunfirsat.com?subject=Belge%20Karart">Sorun bildirin</a></p></footer>
+</body>
+</html>
